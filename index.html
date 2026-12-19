@@ -562,6 +562,18 @@ async function make3(src,type,project){ // a chosen picture becomes a Tripo task
   const files=src.blob?null:await getFiles(src.id),u=src.blob?'/_blob/'+src.blob:files&&URL.createObjectURL(files[0].blob);if(!u)throw Error('Open this picture on the device where it was added, then try again.');
   const i=await loadImg(u),k=Math.min(1,1024/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,i.naturalWidth*k);c.height=Math.max(1,i.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
   const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88)),bytes=new Uint8Array(await b.arrayBuffer());let bin='';for(let n=0;n<bytes.length;n+=8192)bin+=String.fromCharCode(...bytes.subarray(n,n+8192));
+  if(window.workplaceAI?.desktop&&window.workplaceAI.tripoCharacter){
+    busy.add(f.id);await store.set('files',f);
+    try{
+      const result=await window.workplaceAI.tripoCharacter({image:btoa(bin),mime:'image/jpeg',name:f.name});
+      const raw=atob(result.data),out=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)out[n]=raw.charCodeAt(n);
+      const blob=new Blob([out],{type:'model/gltf-binary'}),name=f.name.replace(/\\.glb$/i,'')+'.glb';
+      if(!await keepFiles(f.id,[{name,blob}]))throw Error('The animated model could not be saved on this device.');
+      await store.set('files',{...f,name,kind:'model',state:'pending',size:blob.size,error:'',tripo:{stage:'complete',animation:result.animation,rig:result.rig,spec:result.spec}});
+      toast(name+' is ready to review with its walk animation');return true;
+    }catch(e){await stopAt(f,e.message||'Tripo character generation failed.').catch(()=>{});throw e}
+    finally{busy.delete(f.id)}
+  }
   const g=(await T3('create_image_upload_grant',{content_type:'image/jpeg',size_bytes:bytes.length})).upload_grant;await say3(HELP,'put_tripo_image',{upload_url:g.upload_url,headers:g.required_headers,data:btoa(bin)}); // free so far
   busy.add(f.id);await store.set('files',f);
   try{const t=taskOf(await T3('image_to_model',{idempotency_key:key,family,model_version,image_key:g.object_key,texture:true,texture_quality:'standard',face_limit:10000}));if(t.task_id)await upd(f,{},{task:t.task_id,stage:'model'})}
@@ -569,10 +581,10 @@ async function make3(src,type,project){ // a chosen picture becomes a Tripo task
 $('v-3go').onclick=async()=>{const f=data.files.find(x=>x.id===cur),t=$('v-3type').value,b=$('v-3go');if(!f)return;const pr=f.state==='pending'?$('v-into').value:f.project;
   if(!b.textContent.startsWith('Yes')){b.textContent=`Yes, use about ${TYPES3[t][2]+10} Tripo credits`;return}
   b.disabled=true;b.textContent='Sending the picture to Tripo…';
-  try{await make3(f,t,pr||'');
+  try{const direct=await make3(f,t,pr||'');
     if(f.state==='pending'){const others=$('v-restbox').hidden||!$('v-rest').checked?[]:mates(f);if(pr){const n={...f,project:pr,approvedAt:Date.now()};delete n.state;await store.set('files',n)}for(const o of others)await discard(o)}
-    $('view').close();go('files');toast('Tripo is making the 3D model')}
-  catch(e){console.error(e);$('v-miss').textContent=(e.message||'That did not work.')+' No credits were used.';$('v-miss').hidden=false}b.disabled=false;b.textContent='Make it 3D'};
+    $('view').close();go('files');toast(direct?'Animated character is ready to review':'Tripo is making the 3D model')}
+  catch(e){console.error(e);$('v-miss').textContent=(e.message||'That did not work.')+' If generation started, Tripo may have consumed credits.';$('v-miss').hidden=false}b.disabled=false;b.textContent='Make it 3D'};
 $('v-3type').onchange=()=>$('v-3go').textContent='Make it 3D';
 
 /* ---------- ElevenLabs: pictures to choose from, and sounds ---------- */
