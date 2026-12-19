@@ -13,12 +13,13 @@ if (r.files?.length) {
 }
 const claude = `https://claude.ai/new?q=${encodeURIComponent(`In my GitHub repository ${REPO}, do the job in issue #${NUMBER}: https://github.com/${REPO}/issues/${NUMBER}. The free agent could not finish it.${r.files?.length ? ` Its unfinished work is on the branch ${branch}.` : ''} Read CLAUDE.md and STATUS.md first.`)}`;
 const help = ` [Give it to Claude](${claude}), or write "try again" here`;
+const keys = `| Free AI | Make a key | Save it with the name |\n|---|---|---|\n| NVIDIA, the largest limit | https://build.nvidia.com/settings/api-keys | \`NVIDIA_API_KEY\` |\n| Gemini (do not link billing) | https://aistudio.google.com/apikey | \`GEMINI_API_KEY\` |\n| OpenRouter | https://openrouter.ai/settings/keys | \`OPENROUTER_API_KEY\` |\n\nSave them at https://github.com/${REPO}/settings/secrets/actions/new`;
 const say = {
   done: r.text || 'Done.', question: `**I need an answer first:** ${r.text}\n\nWrite it here and I continue.`,
   broken: `${r.text}\n\n**Do not merge this yet.** Part of the code is broken: ${(r.bad || []).join('; ').slice(0, 800)}\n\n${help.trim()}.`,
   long: `I did not finish in the turns I have.${help} to continue.`, busy: `All free AIs are busy now.${help} in a few minutes.`,
-  used: `The free AI limit for today is used up. OpenRouter starts again at midnight UTC, Gemini at midnight Pacific time.${help} after that. A second key gives you more: save a free Gemini key as \`GEMINI_API_KEY\` (https://aistudio.google.com/apikey).`,
-  nokey: `The free agent needs a key once. Either one works, and both together give you more each day.\n\n1. Make a key: OpenRouter at https://openrouter.ai/settings/keys, or Gemini at https://aistudio.google.com/apikey (do not link billing, so it stays free)\n2. Save it at https://github.com/${REPO}/settings/secrets/actions/new with the name \`OPENROUTER_API_KEY\` or \`GEMINI_API_KEY\`\n3. Write "try again" here\n\nNever paste a key in this issue: everyone can read it.`,
+  used: `The free limits for today are used up. They start again within a day.${help} then. More keys give you more each day:\n\n${keys}.`,
+  nokey: `The free agent needs at least one key. Each one you add gives you more each day.\n\n${keys}, then write "try again" here.\n\nNever paste a key in this issue: everyone can read it.`,
   badkey: `The saved key was not accepted. Make a new one, save it at https://github.com/${REPO}/settings/secrets/actions with the same name, then write "try again" here.`,
 }[r.state];
 fs.writeFileSync('answer.md', say + where + (r.by ? `\n\n<sub>Free AI used: ${r.by}</sub>` : ''));

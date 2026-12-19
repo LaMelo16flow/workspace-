@@ -6,22 +6,29 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, s
 const TEST = process.env.AGENT_API, root = fs.realpathSync(process.env.PROJECT || 'project'), TURNS = 24;
 const { issue, comments } = JSON.parse(fs.readFileSync(process.env.TALK || 'talk.json', 'utf8'));
 const finish = r => { fs.writeFileSync('result.json', JSON.stringify(r)); console.log('Result:', r.state); process.exit() };
-// Two free sources, each with its own daily limit. Gemini is free while no billing is linked to its project.
-const SOURCES = [
+// Free sources, each with its own limit. None can charge: no card is needed, and only free models are used.
+// Left out: Groq (its free limit per minute is too small for this work), Hugging Face (can charge a PRO account), Cerebras (needs a card), Cohere (not for commercial use).
+const E = process.env, CF = E.CLOUDFLARE_ACCOUNT_ID, SOURCES = [
+  { name: 'NVIDIA', key: E.NVIDIA_API_KEY, api: TEST ? TEST + '/nvidia' : 'https://integrate.api.nvidia.com/v1' },
   { name: 'OpenRouter', key: process.env.OPENROUTER_API_KEY, api: TEST || 'https://openrouter.ai/api/v1' },
-  { name: 'Gemini', key: process.env.GEMINI_API_KEY, api: TEST ? TEST + '/gemini' : 'https://generativelanguage.googleapis.com/v1beta/openai' }].filter(s => s.key);
+  { name: 'Gemini', key: process.env.GEMINI_API_KEY, api: TEST ? TEST + '/gemini' : 'https://generativelanguage.googleapis.com/v1beta/openai' },
+  { name: 'Cloudflare', key: CF && E.CLOUDFLARE_API_TOKEN, api: TEST ? TEST + '/cf' : `https://api.cloudflare.com/client/v4/accounts/${CF}/ai/v1` }].filter(s => s.key);
 if (!SOURCES.length) finish({ state: 'nokey' });
 
 // ---------- free AIs: only models that cost nothing, the best first, the next one when one is busy ----------
 const BEST = [/glm/, /intellect/, /nemotron.*ultra/, /flint/, /nemotron.*super/, /deepseek|qwen|kimi|gpt-oss|llama/, /gemma.*31b/, /gemma/], WEAK = /toolcall|lfm|nano|lightning|guard|-[1-4](\.\d)?b/;
 const rank = id => WEAK.test(id) ? 99 : BEST.findIndex(x => x.test(id)) + 1 || 50, rest = {}, used = new Set(), wait = s => new Promise(ok => setTimeout(ok, s * 1000 * (TEST ? 0.001 : 1)));
 const get = s => fetch(s.api + '/models', { headers: { authorization: 'Bearer ' + s.key }, signal: AbortSignal.timeout(30000) }).then(async r => { const d = await r.json().catch(() => ({})); if (refused(r, d)) s.bad = true; return d.data || [] }).catch(() => []);
-const refused = (r, d) => r?.status === 401 || /api key not valid/i.test(JSON.stringify(d || ''));
+const refused = (r, d) => r?.status === 401 || r?.status === 403 && /authoriz|authentic/i.test(JSON.stringify(d || '')) || /api key not valid/i.test(JSON.stringify(d || ''));
 const gem = id => { const m = id.match(/^gemini-([\d.]+)-(hydrogen|flash|flash-lite)$/); return m ? (m[2] === 'flash-lite' ? 60 : 4) - m[1] / 10 : 99 };
+// NVIDIA has the largest free limit, so its strongest models come first
+const NV = [/\/glm-[\d.]+$/, /\/kimi-k[\d.]+(-pro)?$/, /nemotron-[\d.]+-ultra/, /\/deepseek-v[\d.]+/, /\/glm-[\d.]+-flash$/, /minimax-m[\d.]+/, /\/step-\d/, /\/qwen[\d.]+-(?!.*omni)/, /gpt-oss-120b/, /nemotron-[\d.]+-super/], nv = id => { const i = NV.findIndex(x => x.test(id)); return i < 0 || /guard|safety|embed|reward|omni/.test(id) ? 99 : i / 10 };
 const models = [];
-for (const s of SOURCES) for (const m of await get(s)) {
+for (const s of SOURCES) if (s.name === 'Cloudflare') models.push({ id: '@cf/openai/gpt-oss-120b', name: 'gpt-oss-120b (Cloudflare)', s, rank: 90 }); // small daily limit, so it comes last
+  else for (const m of await get(s)) {
   const id = m.id.replace(/^models\//, '');
   if (s.name === 'Gemini') { if (gem(id) < 99) models.push({ id, name: id, s, rank: gem(id) }) }
+  else if (s.name === 'NVIDIA') { const n = nv(id); if (n < 99) models.push({ id, name: id + ' (NVIDIA)', s, rank: n }) }
   else if (id.endsWith(':free') && !id.startsWith('~') && !+m.pricing.prompt && !+m.pricing.completion && m.supported_parameters?.includes('tools') && rank(id) < 99) models.push({ id, name: m.name || id, s, rank: rank(id) });
 }
 models.sort((a, b) => a.rank - b.rank);
@@ -36,7 +43,7 @@ async function ask(messages) {
       const a = d?.choices?.[0]?.message; if (r?.ok && a && (a.content || a.tool_calls?.length)) { used.add(m.name); return a }
       console.log('Switching from', m.id, r?.status || 'no answer');
       if (refused(r, d)) m.s.off = m.s.bad = true;
-      else if (r?.status === 429 && /per.?day|daily/i.test(JSON.stringify(d))) (m.s.name === 'Gemini' ? m : m.s).off = true; // OpenRouter counts all its AIs together, Gemini each one
+      else if ((r?.status === 429 || r?.status === 403) && /per.?day|daily|neurons/i.test(JSON.stringify(d))) (m.s.name === 'Gemini' ? m : m.s).off = true; // Gemini counts each AI by itself, the others count all together
       else rest[m.id] = Date.now() + 180000;
     }
     if (models.every(m => m.off || m.s.off)) { if (SOURCES.every(s => s.bad)) finish({ state: 'badkey' }); return null }

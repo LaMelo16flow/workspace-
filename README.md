@@ -64,7 +64,7 @@ No personal data is stored in this repository.
 
 ## Free agent on GitHub
 
-Open a new issue with **Job for the free agent**, in this repository or in a project that has it. A free AI makes the change on its own branch and answers in the issue; merge it if you like it. Comment in the issue to answer or continue. Only the owner can start it. It needs the secret `OPENROUTER_API_KEY` or `GEMINI_API_KEY` in that repository, and switches between them when both are there. Issues here are public.
+Open a new issue with **Job for the free agent**, in this repository or in a project that has it. A free AI makes the change on its own branch and answers in the issue; merge it if you like it. Comment in the issue to answer or continue. Only the owner can start it. It needs at least one of these secrets in that repository, and switches between all that are there: `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID`. Issues here are public.
 
 ## Connectors
 

@@ -6,8 +6,11 @@ on:
     inputs:
       branch: { type: string, required: true }
     secrets:
+      NVIDIA_API_KEY: { required: false }
       OPENROUTER_API_KEY: { required: false }
       GEMINI_API_KEY: { required: false }
+      CLOUDFLARE_API_TOKEN: { required: false }
+      CLOUDFLARE_ACCOUNT_ID: { required: false }
 jobs:
   work:
     if: github.actor == github.repository_owner && github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Agent:') && !github.event.issue.pull_request
@@ -35,7 +38,12 @@ jobs:
           cd project
           if git ls-remote --exit-code origin "refs/heads/agent/$NUMBER" >/dev/null; then git fetch -q --depth 1 origin "agent/$NUMBER" && git checkout -q -B "agent/$NUMBER" FETCH_HEAD; else git checkout -q -b "agent/$NUMBER"; fi
       - name: Do the job with free AIs
-        env: { OPENROUTER_API_KEY: '${{ secrets.OPENROUTER_API_KEY }}', GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node tool/agent/run.mjs
       - name: Save the change and answer
         env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}' }
