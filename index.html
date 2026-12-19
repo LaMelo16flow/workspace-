@@ -63,6 +63,7 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
 .thumb span{padding:0 12px 10px}.thumb b{padding:10px 12px 0;font-weight:600;overflow-wrap:anywhere}
 .crumb{margin-bottom:10px;font-size:15px}.crumb a{color:inherit;display:inline-block;padding:8px 0}
 .tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}.tabs button{flex:1 0 auto;padding:0 9px;border-radius:0}@media(min-width:600px){.tabs button{flex:none;padding:0 14px}}.tabs [aria-selected=true]{background:var(--mark);color:#111}
+.next label{display:grid;gap:5px;font-weight:600;font-size:15px}.next label>*{font-weight:400;font-size:16px}.next .check{display:flex;align-items:center;gap:10px;min-height:44px}
 .next{background:var(--plane);border-radius:8px;padding:18px;display:grid;gap:8px;overflow-wrap:anywhere}.next p{font-size:20px;line-height:1.3;font-weight:600}
 .sect{display:flex;justify-content:space-between;align-items:center;margin-top:24px;min-height:44px}
 .chat{display:block;width:100%;text-align:left;border-top:1px solid var(--line);border-radius:0;padding:12px 4px;font-weight:400}.chat b{font-weight:600}.chat span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -107,7 +108,7 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
   </section>
 
   <section id="v-files" hidden>
-    <div class="top"><h1>Assets</h1><button class="main" id="pickbtn">Add files</button></div>
+    <div class="top"><h1>Assets</h1><div class="foot"><button id="totripo" hidden>Create with Tripo</button><button class="main" id="pickbtn">Add files</button></div></div>
     <input id="pick" type="file" multiple hidden>
     <div class="pick">
       <select id="f-kind" aria-label="Type"><option value="">All types</option><option value="model">3D models</option><option value="texture">Textures</option><option value="image">Images</option></select>
@@ -123,6 +124,26 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
     <div class="pick"><select id="m-proj" class="projects" data-none="General" aria-label="Switch chat"></select></div>
     <div id="log"></div><div id="live" class="msg ai" style="width:fit-content;margin-bottom:16px" hidden><p></p></div>
     <form class="say" id="f-msg"><textarea id="newmsg" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button type="button" id="stop" hidden>Stop</button><button id="keep">Save message</button><button type="button" class="main" id="ask" hidden>Ask Claude</button></form></div>
+  </section>
+
+  <section id="v-tripo" hidden>
+    <p class="crumb"><a href="#files">Assets</a> / Tripo</p>
+    <div class="top"><h1>Create with Tripo</h1></div>
+    <form id="f-tripo" class="next">
+      <label for="tr-text">Describe the model<textarea id="tr-text" rows="4" maxlength="2000" placeholder="For example: a rusty metal crate with yellow warning stripes"></textarea></label>
+      <div class="two">
+        <label for="tr-type">Type<select id="tr-type"><option value="v31">HD</option><option value="p1">Game-ready, light</option><option value="v35">HD, newest</option></select></label>
+        <label for="tr-faces">Most triangles<select id="tr-faces"><option value="5000">5,000</option><option value="10000" selected>10,000</option><option value="20000">20,000</option><option value="100000">100,000 (HD only)</option></select></label>
+        <label for="tr-proj">For project<select id="tr-proj" class="projects" data-none="Decide later"></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="tr-tex" checked>Add colours and textures</label>
+      <p id="tr-cost" class="soft" style="font-size:15px;font-weight:400"></p>
+      <p id="tr-err" class="bad" role="alert" style="font-size:16px" hidden></p>
+      <div class="foot" id="tr-go"><button class="main">Create</button></div>
+      <div id="tr-sure" hidden><p id="tr-q"></p><div class="foot"><button type="button" id="tr-no">Cancel</button><button type="button" class="main" id="tr-yes">Yes, use my credits</button></div></div>
+    </form>
+    <div class="sect"><h2>Models in your Tripo account</h2><button id="tr-load">Show them</button></div>
+    <p id="tr-state" class="soft" role="status">Nothing is loaded until you ask.</p><div id="tr-list"></div><button id="tr-more" hidden>Show more</button>
   </section>
 
   <section id="v-search" hidden>
@@ -174,7 +195,7 @@ dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}.check in
 #v-decide{padding:14px 20px;background:var(--plane);display:grid;gap:10px}
 #v-answer{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--plane);border-radius:8px;padding:14px}
 </style>
-<dialog id="view" aria-label="Preview"><div id="stage"><canvas id="v3"></canvas><img id="vimg" alt=""><div id="tiles"></div><p id="vmsg" role="status"><span></span><button type="button" class="main" id="v-find" hidden>Choose the file</button></p></div>
+<dialog id="view" aria-label="Preview"><div id="stage"><canvas id="v3"></canvas><img id="vimg" alt=""><div id="tiles"></div><p id="vmsg" role="status"><span></span><button type="button" class="main" id="v-find" hidden>Choose the file</button><button type="button" class="main" id="v-retry" hidden>Try again</button></p></div>
   <div class="vbar" id="vbar3"><button type="button" id="v-home">Reset view</button><button type="button" id="v-spin" aria-pressed="false">Spin</button><button type="button" id="v-wire" aria-pressed="false">Wireframe</button><button type="button" id="v-play" aria-pressed="true">Play</button><select id="v-clip" aria-label="Animation"></select></div>
   <div class="vbar" id="vbar2"><select id="v-shape" aria-label="Show as"><option value="flat">Flat image</option><option value="tiled">Repeating tiles</option><option value="sphere">On a sphere</option><option value="cube">On a cube</option></select><select id="v-rep" aria-label="Repeat"><option value="1">Repeat 1×</option><option value="2">Repeat 2×</option><option value="4">Repeat 4×</option><option value="8">Repeat 8×</option></select></div>
   <div id="v-decide" hidden><label for="v-into">Approve for<select id="v-into"></select></label><div class="foot"><button type="button" class="bad" id="v-no">Reject</button><button type="button" class="main" id="v-yes">Approve</button></div></div>
@@ -228,12 +249,13 @@ const msgBox=m=>`<div class="msg ${m.role==='claude'?'ai':''}"><p>${esc(m.text)}
 const projCard=p=>{const all=data.tasks.filter(t=>t.project===p.id),d=all.filter(t=>t.done).length;
   const pic=approved().filter(f=>f.project===p.id&&f.thumb).sort((a,b)=>b.created-a.created)[0];
   return`<button class="card" style="overflow:hidden" data-act="project" data-id="${esc(p.id)}">${pic&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(pic.thumb)?`<img class="cover" src="${pic.thumb}" alt="">`:''}<h3>${esc(p.name)}</h3><span class="soft">${esc(p.status||'No status yet')}</span>${p.next?`<p><b>Next:</b> ${esc(p.next)}</p>`:''}${all.length?`<div class="bar"><i style="width:${Math.round(d/all.length*100)}%"></i></div><span class="soft">${d} of ${all.length} tasks done</span>`:'<span class="soft">No tasks yet</span>'}</button>`};
-const waiting=f=>f.state==='pending',approved=()=>data.files.filter(f=>!waiting(f));
+const waiting=f=>!!f.state,approved=()=>data.files.filter(f=>!waiting(f));
 const KIND={model:'3D model',texture:'Texture',image:'Image'};
 const num=(n,w,p=w+'s')=>`${n?n.toLocaleString('en-CA'):'no'} ${n===1?w:p}`;
 const mb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const doing=f=>({create:'Asking Tripo…',model:'Tripo is making it…'+(f.tripo?.pct?' '+Math.round(f.tripo.pct)+'%':''),export:'Preparing the file…',fetch:'Bringing it in…'})[f.tripo?.stage]||'Working…';
 const fileCard=f=>{const src=f.thumb&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.thumb)?f.thumb:f.blob&&/^[\w.-]+$/.test(f.blob)?'/_blob/'+f.blob:'';
-  return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[waiting(f)?'To review':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
+  return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:f.state==='making'?esc(doing(f)):f.state==='failed'?'Stopped. Tap to see why':'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[f.state==='pending'?'To review':f.state==='making'?'Being made':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
 const sect=(h,act,label)=>`<div class="sect"><h2>${h}</h2><button data-act="${act}">${label}</button></div>`;
 function drawProject(){
   const p=data.projects.find(x=>x.id===openP);$('p-edit').hidden=!p;
@@ -273,17 +295,17 @@ function draw(){
   if(q){const hit=(...a)=>a.some(s=>String(s||'').toLowerCase().includes(q)),
     r=[['Tasks',data.tasks.filter(t=>hit(t.title,pname(t.project))).sort(order).map(taskRow).join('')],['Notes',data.notes.filter(n=>hit(n.title,n.body)).map(noteCard).join(''),1],['Projects',data.projects.filter(p=>hit(p.name,p.next,p.status)).map(projCard).join(''),1],['Assets',data.files.filter(f=>hit(f.name,pname(f.project))).map(fileCard).join(''),2],['Messages',data.messages.filter(m=>hit(m.text)).map(msgBox).join('')]].filter(x=>x[1]);
     $('found').innerHTML=r.map(x=>`<h2 class="group" style="margin-bottom:8px">${x[0]}</h2>${x[2]?`<div class="${x[2]===2?'thumbs':'cards'}">${x[1]}</div>`:x[1]}`).join('')||empty('Nothing found','Try a shorter word.')}
-  for(const k of[...KINDS,'project'])$('v-'+k).hidden=!!q||k!==view;
+  for(const k of[...KINDS,'project','tripo'])$('v-'+k).hidden=!!q||k!==view;
   $('threads').innerHTML=[threadRow('','General'),...byName().map(p=>threadRow(p.id,p.name))].sort((a,b)=>b.t-a.t).map(x=>x.h).join('');
   $('chats').hidden=talk;$('talk').hidden=!talk;$('m-name').textContent=mp?pname(mp):'General';
   $('side').innerHTML=byName().map(p=>`<a href="#p-${esc(p.id)}">${esc(p.name)}</a>`).join('');
   drawProject();
   $('v-search').hidden=!q;
-  for(const a of document.querySelectorAll('nav a'))!q&&(a.hash==='#'+view||view==='project'&&(a.hash==='#projects'&&innerWidth<800||a.hash==='#p-'+openP))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  for(const a of document.querySelectorAll('nav a'))!q&&(a.hash==='#'+view||view==='tripo'&&a.hash==='#files'||view==='project'&&(a.hash==='#projects'&&innerWidth<800||a.hash==='#p-'+openP))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
 }
 const bottom=()=>{if(view==='messages'&&talk)$('main').scrollTop=1e7};
 function route(){const h=location.hash.slice(1),m=h.match(/^(p|c)-([\w-]+)$/),was=view+openP+talk+$('m-proj').value;
-  talk=false;if(m?.[1]==='p'){view='project';if(openP!==m[2])tab='overview';openP=m[2]}else if(m){view='messages';talk=true;const v=m[2]==='general'?'':m[2],e=$('m-proj');e.value=v;e._want=e.value===v?undefined:v}else view=KINDS.includes(h)?h:'projects';
+  talk=false;if(m?.[1]==='p'){view='project';if(openP!==m[2])tab='overview';openP=m[2]}else if(m){view='messages';talk=true;const v=m[2]==='general'?'':m[2],e=$('m-proj');e.value=v;e._want=e.value===v?undefined:v}else view=KINDS.includes(h)||h==='tripo'&&tripo?h:'projects';
   $('live').hidden=!(ctl&&$('live')._t===$('m-proj').value);$('search').value='';draw();if(was!==view+openP+talk+$('m-proj').value)$('main').scrollTop=0;bottom()}
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
 
@@ -388,7 +410,7 @@ $('main').addEventListener('dragover',e=>e.preventDefault());$('main').addEventL
 
 /* ---------- assets: the viewer ---------- */
 const press=(i,v)=>$(i).setAttribute('aria-pressed',v),pressed=i=>$(i).getAttribute('aria-pressed')==='true';
-const vmsg=(t,b)=>{$('vmsg').hidden=!t;$('vmsg').firstElementChild.textContent=t||'';$('v-find').hidden=!b};
+const vmsg=(t,b)=>{$('vmsg').hidden=!t;$('vmsg').firstElementChild.textContent=t||'';$('v-find').hidden=!b;$('v-retry').hidden=true};
 async function viewer(){await lib3d();if(!V){try{V=Viewer3D($('v3'))}catch{throw Error('This browser cannot show 3D. Update it or try another one.')}}V.bg(pressed('v-dark'));V.start();return V}
 async function openFile(id){
   const f=data.files.find(x=>x.id===id);if(!f)return;cur=id;const is3=f.kind==='model';
@@ -397,9 +419,12 @@ async function openFile(id){
   $('v-answer').textContent=f.review||'';$('v-answer').hidden=$('v-note').hidden=!f.review;
   $('vimg').hidden=$('tiles').hidden=$('v3').hidden=true;$('v-shape').value='flat';$('v-rep').value='1';press('v-spin',false);press('v-wire',false);press('v-play',true);$('v-ai').hidden=!aiCan.images;$('v-ai').style.display=aiCan.images?'grid':'none';
   $('v-ask').disabled=true;vmsg(is3?'Opening the model…':'Opening the picture…');if(!$('view').open)$('view').showModal();$('view').scrollTop=0;
+  if(f.state==='making')return vmsg(doing(f)+' You can close this: it carries on while the app is open.');
+  if(f.state==='failed'){vmsg(f.error||'This stopped.');$('v-retry').hidden=f.tripo?.stage==='create'||f.tripo?.stage==='model';return}
   try{
     if(is3){
-      const files=await getFiles(id);if(cur!==id)return;
+      let files=await getFiles(id);if(cur!==id)return;
+      if(!files&&f.tripo?.export&&tripo){files=await fromTripo(f,p=>cur===id&&vmsg('Bringing the model from Tripo… '+p));await keepFiles(id,files);if(cur!==id)return}
       if(!files)return vmsg('This model was opened on another device or browser, or this browser cleared it. Choose the file again to see it here.',true);
       $('v3').hidden=false;const v=await viewer();v.spin(false);v.play(true);const s=await v.openModel(files);if(cur!==id)return;
       $('v-info').textContent=[num(s.tris,'triangle'),num(s.verts,'vertex','vertices'),num(s.materials,'material'),num(s.textures,'texture'),num(s.clips.length,'animation'),mb(f.size||0)].join(' · ');
@@ -416,9 +441,9 @@ async function openFile(id){
   }catch(e){console.error(e);if(cur===id)vmsg(is3?'This model could not be opened. '+(e.message||''):'This picture could not be opened.')}
 }
 function decide(f){const w=waiting(f);$('v-decide').hidden=!w;$('v-decide').style.display=w?'grid':'none';$('v-proj').parentElement.hidden=w;$('v-del').hidden=w;$('v-no').textContent='Reject';
-  $('v-into').innerHTML='<option value="">Choose a project</option>'+byName().map(p=>`<option value="${esc(p.id)}" ${p.id===f.project?'selected':''}>${esc(p.name)}</option>`).join('');$('v-yes').disabled=!$('v-into').value}
-$('v-into').onchange=()=>$('v-yes').disabled=!$('v-into').value;
-$('v-yes').onclick=async()=>{const f=data.files.find(x=>x.id===cur),to=$('v-into').value;if(!f||!to)return;const n={...f,project:to,approvedAt:Date.now()};delete n.state;
+  $('v-into').innerHTML='<option value="">Choose a project</option>'+byName().map(p=>`<option value="${esc(p.id)}" ${p.id===f.project?'selected':''}>${esc(p.name)}</option>`).join('');$('v-yes').disabled=f.state!=='pending'||!$('v-into').value}
+$('v-into').onchange=()=>{const f=data.files.find(x=>x.id===cur);$('v-yes').disabled=f?.state!=='pending'||!$('v-into').value};
+$('v-yes').onclick=async()=>{const f=data.files.find(x=>x.id===cur),to=$('v-into').value;if(!f||!to)return;const n={...f,project:to,approvedAt:Date.now()};delete n.state;delete n.error;
   if(await write(store.set('files',n))){$('view').close();toast('Added to '+pname(to),()=>write(store.set('files',f)))}};
 $('v-no').onclick=()=>{if($('v-no').textContent==='Reject')$('v-no').textContent='Tap again to delete it';else dropFile()};
 async function shape(){const s=$('v-shape').value,n=+$('v-rep').value,u=$('vimg').src,three=s==='sphere'||s==='cube';
@@ -435,6 +460,72 @@ for(const[i,k]of[['v-name','name'],['v-proj','project'],['v-kind','kind']])$(i).
 $('v-del').onclick=()=>{if($('v-del').textContent==='Delete')$('v-del').textContent='Tap again to delete for good';else dropFile()};
 async function dropFile(){const id=cur,f=data.files.find(x=>x.id===id);if(!f)return;
   $('view').close();if(!await write(store.del('files',id)))return;delete mem[id];idb('readwrite',s=>s.delete(id)).catch(()=>{});if(f.blob&&assets)assets.delete(f.blob).catch(e=>console.error(e));toast(waiting(f)?'Rejected':'Deleted')}
+
+/* ---------- Tripo: make a model, then bring it into To review ---------- */
+const TR='Tripo3d MCP',HELP='Tripo Helper'; // the connectors' names in the owner's Claude account
+let tripo=null;const busy=new Set();
+const TYPES3={p1:['smart_mesh','Nexus-v1.0-20260214',35],v31:['hd','v3.1-20260211',15],v35:['hd','v3.5-20261108',30]};
+async function connectTripo(){tripo=await claude.use('mcp').catch(()=>null);if(!tripo)return;$('totripo').hidden=false;if(location.hash==='#tripo')route();setInterval(tick,8000)}
+const tErr=(e,s)=>e?.code==='server_not_connected'||e?.code==='server_not_found'?`The "${e.server||s}" connector is not in your Claude account. Add it with exactly that name, then try again.`:e?.code==='needs_reauth'?`Sign in to "${e.server||s}" again in your Claude connector settings.`:e?.code==='tool_error'?`${s===HELP?'The helper':'Tripo'} said: ${String(e.message||'no reason given').slice(0,300)}`:e?.code?`Could not reach ${s} (${e.code}). Try again in a moment.`:e?.message||'Something went wrong.';
+const say3=async(server,tool,input)=>{try{const r=await tripo.callTool(server,tool,input,{cache:false});return r.structuredContent??r.payload}catch(e){const x=Error(tErr(e,server));x.code=e?.code;x.kind='tool';throw x}};
+const T3=(tool,input)=>say3(TR,'tripo_'+tool,input),taskOf=r=>r?.task||r||{};
+async function upd(f,p,t){const n={...(data.files.find(x=>x.id===f.id)||f),...p,tripo:{...f.tripo,...t}};await store.set('files',n);return n}
+const stopAt=(f,m)=>upd(f,{state:'failed',error:m});
+async function getUrl(url,show){ // the page cannot open Tripo's addresses, so the helper passes the file along in pieces
+  let size=0,at=0,len=1572864;const parts=[];
+  for(;;){let r;try{r=await say3(HELP,'get_tripo_file_part',{url,offset:at,length:len})}catch(e){if(e.code==='response_too_large'&&len>65536){len=Math.floor(len/2);continue}throw e}
+    const b=Uint8Array.from(atob(r.data||''),c=>c.charCodeAt(0));size=r.size||size;parts.push(b);at+=b.length;show?.(size?Math.round(at/size*100)+'%':mb(at));
+    if(!b.length||size&&at>=size||!size&&b.length<len)break;if(at>1e8)throw Error('This model is over 100 MB, which is too big for the app.')}
+  if(!at||size&&at<size)throw Error('The file did not arrive completely. Try again.');return new Blob(parts)}
+async function fromTripo(f,show){const r=await T3('get_model_export',{export_id:f.tripo.export}),e=r?.export||r||{},url=e.download_url;if(!/^https:\/\//.test(url||''))throw Error('Tripo has no download for this model yet. Try again in a minute.');
+  const blob=await getUrl(url,show);if(new TextDecoder().decode(await blob.slice(0,4).arrayBuffer())!=='glTF')throw Error('Tripo sent a file that is not a 3D model.');return[{name:f.name.replace(/\.glb$/i,'')+'.glb',blob}]}
+const END={fail:'Tripo could not make this model.',failed:'Tripo could not make this model.',expire:'The Tripo task expired.',expired:'The Tripo task expired.',cancel:'The Tripo task was cancelled.',cancelled:'The Tripo task was cancelled.'};
+async function step(f){const t=f.tripo;
+  if(t.stage==='create'){ // we asked but never heard back: look it up, never ask twice
+    const r=await T3('get_model_task_by_idempotency_key',{creation_tool:'tripo_text_to_model',idempotency_key:t.key}),k=taskOf(r);
+    if(k.task_id&&!r.admission_unconfirmed)return upd(f,{},{task:k.task_id,stage:'model'});
+    if(Date.now()-f.created>180000)return stopAt(f,'Tripo did not confirm this request. Check your credits on Tripo before creating it again.');return}
+  if(t.stage==='model'){
+    const p=await T3('get_model_task_progress',{task_id:t.task}),k=taskOf(p),st=k.status||p.status,pct=+(k.progress??p.progress??k.percentage??p.percentage??k.progress_percentage??p.progress_percentage);
+    if(END[st])return stopAt(f,END[st]+(k.error?.message||k.error_message?' '+String(k.error?.message||k.error_message).slice(0,200):''));
+    if(st==='success'){const d=taskOf(await T3('get_model_task',{task_id:t.task})),m=d.model_ids?.[0];return m?upd(f,{},{model:m,stage:'export'}):stopAt(f,'Tripo finished but did not give a model.')}
+    if(pct>=0&&Math.abs(pct-(t.pct||0))>=5)return upd(f,{},{pct});return}
+  if(t.stage==='export'){
+    if(!t.exTask){const key=t.exKey||uid()+uid();if(!t.exKey)f=await upd(f,{},{exKey:key});const k=taskOf(await T3('export_model',{idempotency_key:key,source_model_id:t.model,format:'glb'}));if(!k.task_id)throw Error('Tripo did not start preparing the file.');return upd(f,{},{exTask:k.task_id})}
+    const k=taskOf(await T3('get_model_task',{task_id:t.exTask}));if(END[k.status])return upd(f,{state:'failed',error:'Tripo could not prepare the file. Your plan may have no downloads left this month.'},{exTask:'',exKey:''});
+    if(k.status==='success'){if(!k.export_id)return stopAt(f,'Tripo prepared the file but gave no download.');return upd(f,{},{export:k.export_id,stage:'fetch'})}return}
+  if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:'pending',size:files[0].blob.size,error:''},{});toast(n.name+' is ready to review')}}
+async function tick(){if(!tripo||!store||document.hidden)return;
+  for(const f of data.files.filter(f=>f.state==='making'&&!busy.has(f.id))){busy.add(f.id);
+    try{await step(f)}catch(e){console.error(e);if(!['rate_limited','upstream_error','server_unavailable'].includes(e.code))await stopAt(f,e.message).catch(()=>{})}
+    busy.delete(f.id);const n=data.files.find(x=>x.id===f.id);if(cur===f.id&&n&&(n.state!=='making'||doing(n)!==doing(f)))openFile(f.id)}}
+$('v-retry').onclick=async()=>{const f=data.files.find(x=>x.id===cur);if(f&&await write(store.set('files',{...f,state:'making',error:''}))){vmsg('Trying again…');tick()}};
+const cost3=()=>TYPES3[$('tr-type').value][2]+($('tr-tex').checked?10:0);
+function tripoCost(){const hd=$('tr-type').value!=='p1',o=$('tr-faces').options[3];o.disabled=!hd;if(!hd&&$('tr-faces').value==='100000')$('tr-faces').value='20000';$('tr-cost').textContent=`About ${cost3()} Tripo credits, from Tripo's published prices. Your plan may differ.`;sure(false)}
+function sure(v){$('tr-sure').hidden=!v;$('tr-go').hidden=v;if(v)$('tr-sure').scrollIntoView({block:'center'})}
+for(const i of['tr-type','tr-tex','tr-faces'])$(i).addEventListener('change',tripoCost);$('tr-text').addEventListener('input',()=>sure(false));tripoCost();
+$('totripo').onclick=()=>go('tripo');$('tr-no').onclick=()=>sure(false);
+$('f-tripo').addEventListener('submit',async e=>{e.preventDefault();$('tr-err').hidden=true;if(!$('tr-text').value.trim())return err('tr-err','Describe the model first.');
+  const b=$('tr-go').firstElementChild;b.disabled=true;b.textContent='Checking…'; // make sure the model can be shown before any credit is spent
+  try{await say3(HELP,'get_tripo_file_part',{url:'https://www.tripo3d.ai/favicon.ico',length:16})}catch(x){return err('tr-err',x.message+' Nothing was created and no credits were used.')}finally{b.disabled=false;b.textContent='Create'}
+$('tr-q').textContent=`Create this model for about ${cost3()} Tripo credits?`;sure(true)});
+$('tr-yes').onclick=async()=>{if(!store||!tripo)return;const text=$('tr-text').value.trim(),[family,model_version]=TYPES3[$('tr-type').value],texture=$('tr-tex').checked,key=uid()+uid();sure(false);
+  let f={id:uid(),name:text.replace(/\s+/g,' ').slice(0,60),kind:'model',size:0,created:Date.now(),project:$('tr-proj').value,state:'making',tripo:{stage:'create',key,prompt:text}};busy.add(f.id);
+  if(!await write(store.set('files',f))){busy.delete(f.id);return}
+  $('tr-text').value='';go('files');
+  try{const k=taskOf(await T3('text_to_model',{idempotency_key:key,family,model_version,texture,prompt_text:text,face_limit:+$('tr-faces').value,...(texture?{texture_quality:'standard'}:{})}));if(k.task_id)await upd(f,{},{task:k.task_id,stage:'model'})}
+  catch(e){console.error(e);if(['tool_error','server_not_connected','server_not_found','needs_reauth','not_granted','consent_required','not_in_manifest','blocked_by_policy','approval_required','bad_request'].includes(e.code))await stopAt(f,e.message).catch(()=>{})} // anything else is looked up by its key on the next check
+  busy.delete(f.id)};
+let next3='',mine=[];
+async function load3(more){if(!tripo)return;$('tr-load').disabled=true;$('tr-state').textContent='Loading…';
+  try{const r=await T3('list_model_assets',{page_size:20,...(more&&next3?{page_token:next3}:{})}),l=r?.models||[];mine=more?[...mine,...l]:l;next3=r?.next_page_token||'';
+    $('tr-state').textContent=mine.length?'Bringing one in can use one of your plan\'s monthly downloads.':'This Tripo account has no models yet. If you expected some, the connector may be signed in to a different Tripo account.';
+    $('tr-list').innerHTML=mine.map((m,i)=>`<div class="row"><span class="open"><b>${esc(m.name||m.title||m.prompt_text||m.prompt||'Model '+(i+1))}</b>${m.created_at||m.create_time?`<span class="soft">${esc(String(m.created_at||m.create_time).slice(0,10))}</span>`:''}</span><button data-bring="${i}">Bring in</button></div>`).join('');$('tr-more').hidden=!next3}
+  catch(e){$('tr-state').textContent=e.message}$('tr-load').disabled=false;$('tr-load').textContent='Refresh'}
+$('tr-load').onclick=()=>load3();$('tr-more').onclick=()=>load3(true);
+$('tr-list').addEventListener('click',async e=>{const b=e.target.closest('[data-bring]');if(!b||!store)return;const m=mine[b.dataset.bring],id=m.model_id||m.id;if(!id)return;
+  if(data.files.some(f=>f.tripo?.model===id)){$('tr-state').textContent='That model is already in your Assets.';return}
+  b.disabled=true;if(await write(store.set('files',{id:uid(),name:String(m.name||m.title||m.prompt_text||m.prompt||'Tripo model').slice(0,60),kind:'model',size:0,created:Date.now(),project:$('tr-proj').value,state:'making',tripo:{stage:'export',model:id}}))){go('files');tick()}});
 
 /* ---------- Claude ---------- */
 const AIERR={not_granted:'Claude was not allowed to run here. Reopen the page to be asked again.',rate_limited:'You have reached a Claude limit for now. Try again later.',session_expired:'Sign in to Claude again, then retry.',sampling_disabled:'Claude is not available for this account.',refused:'Claude declined to answer that. Try asking in another way.',image_rejected:'Claude could not read this picture.',prompt_too_large:'That was too long. Try a shorter message.'};
@@ -509,11 +600,11 @@ $('f-bk').addEventListener('submit',async e=>{e.preventDefault();let d;try{d=JSO
 /* ---------- start ---------- */
 function useLocal(why){store=localStore();$('state').textContent=store.ok?why:'This browser is blocking storage, so nothing you add here will be kept.';$('state').hidden=!$('state').textContent;draw()}
 async function start(s){
-  const st=s||{};for(const[i,v]of Object.entries(st.f||{}))if($(i)){$(i).value=v;if(i.endsWith('-proj'))$(i)._want=v}
+  const st=s||{};for(const[i,v]of Object.entries(st.f||{}))if($(i)){$(i).value=v;if(i.endsWith('-proj'))$(i)._want=v;if(i==='tr-type')tripoCost()}
   route();if(st.tab){tab=st.tab;draw()}if(st.q){$('search').value=st.q;draw()}
   if(!window.claude?.use){useLocal('');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
   const slow=setTimeout(()=>{$('state').textContent='Still connecting. Check your internet, or close and reopen the page.'},10000);
-  connectAI();claude.use('assets').catch(()=>null).then(a=>assets=a);
+  connectAI();connectTripo();claude.use('assets').catch(()=>null).then(a=>assets=a);
   db=await claude.use('db').catch(()=>null);
   if(!db){clearTimeout(slow);return useLocal('Online saving is not available here, so this copy is saved in this browser only. Sign in to claude.ai to see your saved work.')}
   const seen=new Set();
@@ -522,7 +613,7 @@ async function start(s){
     e=>{console.error(e);clearTimeout(slow);$('state').hidden=false;$('state').textContent='Your saved work could not be loaded. Close and reopen the page.'});
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({tab,f:Object.fromEntries(['newtask','newmsg','t-show','t-proj','n-proj','m-proj','f-kind','f-proj'].map(i=>[i,$(i).value])),q:$('search').value,v:cur,e:editing&&{...editing,v:readForm()}}));
+hot?.snapshot?.(()=>({tab,f:Object.fromEntries(['newtask','newmsg','t-show','t-proj','n-proj','m-proj','f-kind','f-proj','tr-text','tr-type','tr-faces','tr-proj'].map(i=>[i,$(i).value])),q:$('search').value,v:cur,e:editing&&{...editing,v:readForm()}}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
