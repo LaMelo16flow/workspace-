@@ -1,7 +1,7 @@
 const { app, BrowserWindow, protocol, net, shell, session, ipcMain, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const root = path.join(__dirname, 'app');
-const hosts = { anthropic:'https://api.anthropic.com', elevenlabs:'https://api.elevenlabs.io', tripo:'https://api.tripo3d.ai' };
+const hosts = { anthropic:'https://api.anthropic.com', elevenlabs:'https://api.elevenlabs.io', tripo:'https://openapi.tripo3d.com' };
 const keyFile=()=>path.join(app.getPath('userData'),'provider-keys.json');
 function readKeys(){try{return JSON.parse(fs.readFileSync(keyFile(),'utf8'))}catch{return {}}}
 function writeKeys(v){fs.mkdirSync(app.getPath('userData'),{recursive:true});fs.writeFileSync(keyFile(),JSON.stringify(v),{mode:0o600})}
