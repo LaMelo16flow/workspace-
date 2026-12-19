@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('workplaceAI', Object.freeze({
   saveKey: (provider, key) => ipcRenderer.invoke('keys:save', provider, key),
   removeKey: provider => ipcRenderer.invoke('keys:remove', provider),
   request: (provider, path, options = {}) => ipcRenderer.invoke('provider:request', provider, path, options),
-  tripoCharacter: payload => ipcRenderer.invoke('tripo:character', payload)
+  tripoCharacter: payload => ipcRenderer.invoke('tripo:character', payload),
+  onTripoProgress: callback => { const listener=(_,progress)=>callback(progress); ipcRenderer.on('tripo:progress',listener); return () => ipcRenderer.removeListener('tripo:progress',listener) }
 }));
