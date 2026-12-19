@@ -39,12 +39,12 @@ async function ask(messages) {
   for (let round = 0; round < 4; round++) {
     for (const m of models) {
       if (m.off || m.s.off || rest[m.id] > Date.now()) continue;
-      let r, d; try { r = await fetch(m.s.api + '/chat/completions', { method: 'POST', headers: { authorization: 'Bearer ' + m.s.key, 'content-type': 'application/json', 'x-title': 'My workplace agent' }, body: JSON.stringify({ model: m.id, messages: fit(messages, m.s), tools, max_tokens: 12000 }), signal: AbortSignal.timeout(240000) }); d = await r.json() } catch { d = null }
+      let r, d; try { r = await fetch(m.s.api + '/chat/completions', { method: 'POST', headers: { authorization: 'Bearer ' + m.s.key, 'content-type': 'application/json', 'x-title': 'My workplace agent' }, body: JSON.stringify({ model: m.id, messages: fit(messages, m.s), tools, max_tokens: 12000 }), signal: AbortSignal.timeout(120000) }); d = await r.json() } catch { d = null }
       const a = d?.choices?.[0]?.message; if (r?.ok && a && (a.content || a.tool_calls?.length)) { used.add(m.name); return a }
-      console.log('Switching from', m.id, r?.status || 'no answer');
+      console.log('Switching from', m.id, r?.status || 'no answer', JSON.stringify(d || '').slice(0, 160));
       if (refused(r, d)) m.s.off = m.s.bad = true;
       else if ((r?.status === 429 || r?.status === 403) && /per.?day|daily|neurons/i.test(JSON.stringify(d))) (m.s.name === 'Gemini' ? m : m.s).off = true; // Gemini counts each AI by itself, the others count all together
-      else rest[m.id] = Date.now() + 180000;
+      else rest[m.id] = Date.now() + (r?.status === 429 || r?.status >= 500 ? 180000 : 1e9); // one that does not answer or refuses the work waits until all others failed too
     }
     if (models.every(m => m.off || m.s.off)) { if (SOURCES.every(s => s.bad)) finish({ state: 'badkey' }); return null }
     await wait(60); for (const k in rest) delete rest[k];

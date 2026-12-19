@@ -36,6 +36,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Agent in the `.exe` (1.3.0): "Give to agent" opens a Claude chat in the browser with the job written, and the answer stays in that chat
 - Free AI in the `.exe` (1.3.0): "Ask free AI" uses OpenRouter. It only uses models that cost nothing, switches when one is busy, and offers Claude when none answers. Free models may keep what they are sent, so no private shop data there
 - Free agent on GitHub: an issue titled "Agent: ..." by the owner starts it, in `workspace-`, `Primal-Bond`, `zombie-survival` and `AI-BATTLE-ROYAL`. The code is in `agent/` and `.github/workflows/agent.yml` here; each project has a small `agent-start.yml`. It only uses free AIs, cannot run commands or delete files, and offers its change for approval. Not in LC Store: free AIs may keep what they read
+- The Claude version starts the free agent, shows its change and approves it, without leaving the app. "My workplace agent" carries the job with `agent/courier.mjs`, which uses a little of the owner's Claude limit
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
 - Website is online. It opens empty and cannot sign in to these services
 
@@ -51,7 +52,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
-4. Free agent: works with a real AI (NVIDIA, GLM 5.3 Flash) in `AI-BATTLE-ROYAL` since 2026-12-19, tested with a question only. Owner: save a free key in `Primal-Bond`, `zombie-survival` and `workspace-` too, then try a small real change. Names: `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID` (no billing on the Gemini project)
+4. Free agent: works with a real AI in `AI-BATTLE-ROYAL` since 2026-12-19, and made its first real change there (issue #2, waiting for the owner's approval). Owner: save a free key in `Primal-Bond`, `zombie-survival` and `workspace-` too, then try a small real change. Names: `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID` (no billing on the Gemini project)
 
 ## Good to know
 
@@ -64,6 +65,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Free agent started, answered and approved inside the app |
 | 2026-12-19 | Free agent on GitHub |
 | 2026-12-19 | 1.3.0: the Windows app has the agent and free AIs that switch by themselves |
 | 2026-12-19 | Claude version: agent jobs. Windows app and website did not have them yet |
