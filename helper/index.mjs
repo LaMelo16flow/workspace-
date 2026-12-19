@@ -1,5 +1,7 @@
 // A tiny MCP server with one read-only tool. It passes along pieces of files from Tripo's own
 // addresses, because the workplace page cannot load other websites. It keeps nothing.
+import { Buffer } from 'node:buffer';
+
 const PART = 2 * 1024 * 1024, MAX = 100 * 1024 * 1024;
 const HOSTS = ['tripo3d.ai', 'tripo3d.com'];
 
@@ -62,10 +64,11 @@ async function answer(m) {
   return { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Unknown method or tool' } };
 }
 
-export default async req => {
+// Runs as a Supabase Edge Function in the LC Store project (verify_jwt off: the Tripo-only rule above is what protects it).
+export const handler = async req => {
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
   let m; try { m = await req.json() } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Bad JSON' } }, 400) }
   if (Array.isArray(m)) { if (m.length > 5) return json({ error: 'Too many messages' }, 400); const a = (await Promise.all(m.map(answer))).filter(Boolean); return a.length ? json(a) : json(null, 202) }
   const a = await answer(m); return a ? json(a) : json(null, 202);
 };
-export const config = { path: '/mcp', rateLimit: { windowLimit: 240, windowSize: 60, aggregateBy: ['ip', 'domain'] } };
+if (globalThis.Deno?.serve) Deno.serve(handler);
