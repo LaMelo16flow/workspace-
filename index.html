@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My workplace</title>
+<meta name="claude:search" content="A personal workplace app with four sections: tasks, notes, projects and messages. A person adds to-dos with due dates, writes notes, tracks each project's status, next step and link, and keeps message threads per project. Plain white and black layout with a yellow accent, with a bottom bar on phones. Also a task manager, to-do list, notebook or project hub.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f3f3f0);--soft:light-dark(#5c5c58,#b0b0aa);--plane:light-dark(#ebebe8,#2a2a28);--line:light-dark(#d0d0cb,#444440);--mark:#ffe600;--bad:light-dark(#b3200e,#ff9280)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:600}h2{font-size:17px;font-weight:700}h3{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border-radius:6px}
+button{background:none;border:0;padding:0 12px;cursor:pointer;font-weight:600}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);padding:9px 12px}
+textarea{line-height:1.5;resize:vertical}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.main{background:var(--ink);color:var(--bg);padding:0 18px}
+.soft{color:var(--soft);font-size:14px}.bad{color:var(--bad);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+header strong{font-size:17px;white-space:nowrap}header input{flex:1;max-width:420px;margin-left:auto}
+</style>
+<header>
+  <strong>My workplace</strong>
+  <input id="search" type="search" placeholder="Search" aria-label="Search everything">
+  <button id="backup" type="button">Backup</button>
+</header>
+
+<style>
+main{overflow-y:auto;padding:22px 16px 40px}
+main>section{max-width:860px;margin:auto}
+.top{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.add>button,.say>button{flex:none}
+.add{display:flex;gap:8px;margin-bottom:14px}.add input{flex:1}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.pick select{width:auto;flex:1 1 140px;max-width:240px}
+.group{margin:22px 0 4px}
+.row{display:flex;align-items:center;border-top:1px solid var(--line)}
+.tick{width:44px;min-height:52px;flex:none;padding:0;display:grid;place-items:center}
+.tick i{width:24px;height:24px;border:2px solid var(--ink);border-radius:5px;display:grid;place-items:center}
+.tick[aria-checked=true] i{background:var(--ink)}
+.tick[aria-checked=true] i::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+.open{flex:1;text-align:left;padding:10px 6px;font-weight:500;overflow-wrap:anywhere}.open span{display:block;font-weight:400}
+.done .open b{text-decoration:line-through;color:var(--soft)}.open b{font-weight:500}
+.hot b{background:var(--mark);color:#111;padding:1px 6px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{background:var(--plane);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px}
+button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-weight:400}
+.card p{overflow-wrap:anywhere;white-space:pre-wrap}.clip{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;margin:auto -12px -8px}.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:inherit;font-weight:600}
+.empty{background:var(--plane);border-radius:8px;padding:28px 20px}
+#log{display:grid;gap:8px;margin-bottom:16px}
+.msg{justify-self:end;max-width:88%;background:var(--plane);border-radius:12px 12px 2px 12px;padding:10px 14px 2px}
+.msg p{white-space:pre-wrap;overflow-wrap:anywhere}.msg div{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap}.msg button{font-size:14px;padding:0 8px}
+.say{position:sticky;bottom:-40px;margin:0 -16px -40px;padding:12px 16px;background:var(--bg);display:flex;gap:8px;align-items:end;border-top:1px solid var(--line)}
+</style>
+<main id="main">
+  <p id="state" class="soft" role="status">Opening your workplace…</p>
+
+  <section id="v-tasks">
+    <div class="top"><h1>Tasks</h1><p id="count" class="soft"></p></div>
+    <form class="add" id="f-task"><input id="newtask" placeholder="Add a task" aria-label="New task" maxlength="300" autocomplete="off"><button class="main">Add</button></form>
+    <div class="pick">
+      <select id="t-show" aria-label="Show"><option value="open">To do</option><option value="done">Done</option><option value="all">All tasks</option></select>
+      <select id="t-proj" class="projects" data-none="All projects" aria-label="Project"></select>
+    </div>
+    <div id="tasks"></div>
+  </section>
+
+  <section id="v-notes" hidden>
+    <div class="top"><h1>Notes</h1><button class="main" data-act="new-note">New note</button></div>
+    <div class="pick"><select id="n-proj" class="projects" data-none="All projects" aria-label="Project"></select></div>
+    <div id="notes"></div>
+  </section>
+
+  <section id="v-projects" hidden>
+    <div class="top"><h1>Projects</h1><button class="main" data-act="new-project">New project</button></div>
+    <div id="projects"></div>
+  </section>
+
+  <section id="v-messages" hidden>
+    <div class="top"><h1>Messages</h1></div>
+    <div class="pick"><select id="m-proj" class="projects" data-none="General" aria-label="Thread"></select></div>
+    <div id="log"></div>
+    <form class="say" id="f-msg"><textarea id="newmsg" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="main">Send</button></form>
+  </section>
+
+  <section id="v-search" hidden>
+    <div class="top"><h1>Search</h1></div><div id="found"></div>
+  </section>
+</main>
+
+<style>
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav a{flex:1;min-height:60px;display:grid;place-content:center;justify-items:center;gap:3px;color:inherit;text-decoration:none;font-size:13px;font-weight:600}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:var(--mark);color:#111}
+@media(min-width:800px){body{grid-template:auto minmax(0,1fr)/190px minmax(0,1fr)}header{grid-column:1/3}main{grid-area:2/2;padding:32px 36px 40px}nav{grid-area:2/1;flex-direction:column;border:0;border-right:1px solid var(--line)}nav a{flex:none;display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:0 20px;min-height:52px;font-size:16px}}
+</style>
+<nav aria-label="Sections">
+  <a href="#tasks"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Tasks</a>
+  <a href="#notes"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6"/></svg>Notes</a>
+  <a href="#projects"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v10H3z"/></svg>Projects</a>
+  <a href="#messages"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H10l-6 5z"/></svg>Messages</a>
+</nav>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;padding:20px}
+dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-weight:600;font-size:15px}dialog label>*{font-weight:400;font-size:16px}
+dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;min-height:22px;flex:none;accent-color:var(--ink)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.foot .bad{margin-right:auto}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 16px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);min-height:48px;z-index:9}
+</style>
+<dialog id="edit" aria-labelledby="e-title"><form id="f-edit" novalidate><h2 id="e-title"></h2><div id="e-fields" style="display:grid;gap:14px"></div><p id="e-err" class="bad" role="alert" hidden></p>
+  <div class="foot"><button type="button" class="bad" id="e-del">Delete</button><button type="button" id="e-cancel">Cancel</button><button class="main">Save</button></div></form></dialog>
+<dialog id="bk" aria-labelledby="b-title"><form id="f-bk"><h2 id="b-title">Backup</h2><p id="b-where"></p>
+  <p>Copy everything as text and keep it somewhere safe. To restore, paste that text below. Restoring adds back what is missing and replaces items with the same ID.</p>
+  <button type="button" class="main" id="b-copy">Copy my data</button>
+  <label for="b-text">Backup text<textarea id="b-text" rows="5"></textarea></label><p id="b-err" class="bad" role="alert" hidden></p>
+  <div class="foot"><button type="button" id="b-close">Close</button><button class="main">Restore</button></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), KINDS=['tasks','notes','projects','messages'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ymd=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const day=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'})};
+const stamp=t=>new Date(t).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const link=u=>/^https:\/\/\S+$/i.test(u||'')?u:'';
+const data={tasks:[],notes:[],projects:[],messages:[]};
+let view='tasks', editing=null, db=null, store=null;
+
+/* ---------- storage: hosted database when there is one, this browser otherwise ---------- */
+const KEY='workplace-v1';
+function localStore(){
+  let ok=true;
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of KINDS)if(Array.isArray(s[k]))data[k]=s[k]}catch{ok=false}
+  const save=()=>{localStorage.setItem(KEY,JSON.stringify(data))};
+  return{ok,where:'Your data is saved in this browser only. It does not follow you to another phone or computer, so make a backup often.',
+    async set(k,x){const i=data[k].findIndex(o=>o.id===x.id);i<0?data[k].push(x):data[k][i]=x;draw();save()},
+    async del(k,id){data[k]=data[k].filter(o=>o.id!==id);draw();save()}};
+}
+function dbStore(){
+  const tail={};                       // one write at a time per item
+  const queue=(p,f)=>(tail[p]=(tail[p]||Promise.resolve()).catch(()=>{}).then(f));
+  return{ok:true,where:'Your data is saved online with this page, so it is the same on every device where you are signed in.',
+    set(k,x){const p=k+'/'+x.id;return queue(p,()=>db.doc(p).set(x))},
+    del(k,id){const p=k+'/'+id;return queue(p,()=>db.doc(p).delete())}};
+}
+async function write(job){try{await job;return true}catch(e){console.error(e);toast('That was not saved. Check your connection and try again.');return false}}
+
+/* ---------- drawing ---------- */
+const pname=id=>data.projects.find(p=>p.id===id)?.name||'';
+const empty=(h,p)=>`<div class="empty"><h3>${h}</h3><p>${p}</p></div>`;
+const taskRow=t=>{const late=!t.done&&t.due&&t.due<ymd();
+  const sub=[t.due&&`<span class="${late?'bad':''}" style="display:inline">${late?'Late: ':''}${esc(day(t.due))}</span>`,esc(pname(t.project))].filter(Boolean).join(' · ');
+  return`<div class="row ${t.done?'done':''} ${t.important&&!t.done?'hot':''}"><button class="tick" role="checkbox" aria-checked="${!!t.done}" aria-label="Done: ${esc(t.title)}" data-act="tick" data-id="${esc(t.id)}"><i></i></button><button class="open" data-act="edit-tasks" data-id="${esc(t.id)}"><b>${esc(t.title)}</b>${sub?`<span class="soft">${sub}</span>`:''}</button></div>`};
+const noteCard=n=>`<button class="card" data-act="edit-notes" data-id="${esc(n.id)}"><h3>${esc(n.title||'Untitled')}</h3><p class="clip">${esc(n.body)}</p><span class="soft">${[n.pinned?'Pinned':'',esc(pname(n.project)),stamp(n.updated)].filter(Boolean).join(' · ')}</span></button>`;
+const msgBox=m=>`<div class="msg"><p>${esc(m.text)}</p><div><span class="soft">${stamp(m.created)}</span><button data-act="msg-task" data-id="${esc(m.id)}">Make task</button><button data-act="msg-del" data-id="${esc(m.id)}">Delete</button></div></div>`;
+const projCard=p=>{const all=data.tasks.filter(t=>t.project===p.id),d=all.filter(t=>t.done).length,u=link(p.link);
+  return`<div class="card"><h3>${esc(p.name)}</h3><span class="soft">${esc(p.status||'No status yet')}</span>${p.next?`<p><b>Next:</b> ${esc(p.next)}</p>`:''}${all.length?`<div class="bar"><i style="width:${Math.round(d/all.length*100)}%"></i></div><span class="soft">${d} of ${all.length} tasks done</span>`:'<span class="soft">No tasks yet</span>'}<div class="acts"><button data-act="edit-projects" data-id="${esc(p.id)}">Edit</button><button data-act="go-tasks" data-id="${esc(p.id)}">Tasks</button><button data-act="go-notes" data-id="${esc(p.id)}">Notes</button>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open link</a>`:''}</div></div>`};
+const byName=()=>[...data.projects].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const options=(none,val)=>`<option value="">${none}</option>`+byName().map(p=>`<option value="${esc(p.id)}" ${p.id===val?'selected':''}>${esc(p.name)}</option>`).join('');
+const order=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||!!b.important-!!a.important||a.created-b.created;
+
+function draw(){
+  for(const s of document.querySelectorAll('select.projects')){const h=options(s.dataset.none,s.value);if(s._h!==h){const v=s._want??s.value;s.innerHTML=s._h=h;s.value=v;if(s.value!==v){s.value='';s._want=v}else s._want=undefined}}
+  const tp=$('t-proj').value,show=$('t-show').value,now=ymd(),inP=data.tasks.filter(t=>!tp||t.project===tp),open=inP.filter(t=>!t.done).sort(order),done=inP.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  $('count').textContent=`${open.length} to do, ${done.length} done`;
+  const groups=[];
+  if(show!=='done')groups.push(['Late',open.filter(t=>t.due&&t.due<now)],['Today',open.filter(t=>t.due===now)],['Coming up',open.filter(t=>t.due>now)],['No date',open.filter(t=>!t.due)]);
+  if(show!=='open')groups.push(['Done',done]);
+  $('tasks').innerHTML=groups.filter(g=>g[1].length).map(([h,l])=>`<h2 class="group">${h}</h2>${l.map(taskRow).join('')}`).join('')||(show==='done'?empty('Nothing finished yet','Tasks you tick off appear here.'):empty('Nothing to do','Type a task above and press Add. Tap a task to set its date or project.'));
+  const np=$('n-proj').value,ns=data.notes.filter(n=>!np||n.project===np).sort((a,b)=>!!b.pinned-!!a.pinned||b.updated-a.updated);
+  $('notes').innerHTML=ns.length?`<div class="cards">${ns.map(noteCard).join('')}</div>`:empty('No notes here','Press New note to write down an idea, a plan or a document.');
+  $('projects').innerHTML=data.projects.length?`<div class="cards">${byName().map(projCard).join('')}</div>`:empty('No projects yet','Add a project to group its tasks, notes, messages and link.');
+  const mp=$('m-proj').value,ms=data.messages.filter(m=>(m.project||'')===mp).sort((a,b)=>a.created-b.created);
+  $('log').innerHTML=ms.map(msgBox).join('')||empty('No messages in this thread','Only you are here for now. Use it to send yourself quick updates, then turn any of them into a task.');
+  const q=$('search').value.trim().toLowerCase();
+  if(q){const hit=(...a)=>a.some(s=>String(s||'').toLowerCase().includes(q)),
+    r=[['Tasks',data.tasks.filter(t=>hit(t.title,pname(t.project))).sort(order).map(taskRow).join('')],['Notes',data.notes.filter(n=>hit(n.title,n.body)).map(noteCard).join(''),1],['Projects',data.projects.filter(p=>hit(p.name,p.next,p.status)).map(projCard).join(''),1],['Messages',data.messages.filter(m=>hit(m.text)).map(msgBox).join('')]].filter(x=>x[1]);
+    $('found').innerHTML=r.map(x=>`<h2 class="group" style="margin-bottom:8px">${x[0]}</h2>${x[2]?`<div class="cards">${x[1]}</div>`:x[1]}`).join('')||empty('Nothing found','Try a shorter word.')}
+  for(const k of['tasks','notes','projects','messages'])$('v-'+k).hidden=!!q||k!==view;
+  $('v-search').hidden=!q;
+  for(const a of document.querySelectorAll('nav a'))!q&&a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+}
+const bottom=()=>{if(view==='messages')$('main').scrollTop=1e7};
+function route(){const h=location.hash.slice(1);view=KINDS.includes(h)?h:'tasks';$('search').value='';draw();$('main').scrollTop=0;bottom()}
+function go(v){if(location.hash==='#'+v)route();else location.hash=v}
+
+/* ---------- toast with undo ---------- */
+let timer;
+function toast(text,undo){const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=text;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,6000)}
+async function remove(k,id){const old=data[k].find(x=>x.id===id);if(old&&await write(store.del(k,id)))toast('Deleted',()=>write(store.set(k,old)))}
+
+/* ---------- edit dialog ---------- */
+const F={
+  tasks:['task',[['title','Task','text'],['due','Due date','date'],['project','Project','project'],['important','Mark as important','check']]],
+  notes:['note',[['title','Title','text'],['body','Note','area'],['project','Project','project'],['pinned','Keep at the top','check']]],
+  projects:['project',[['name','Name','text'],['status','Status','status'],['next','Next step','text'],['link','Link','url']]]};
+const STATUS=['Planning','Active','Paused','Finished'];
+function openEdit(k,x,isNew,vals){
+  const v=vals||x;editing={k,x,isNew};
+  $('e-title').textContent=(isNew?'New ':'Edit ')+F[k][0];$('e-del').hidden=!!isNew;$('e-err').hidden=true;
+  $('e-fields').innerHTML=F[k][1].map(([n,l,t])=>{const id='x-'+n,val=esc(v[n]);
+    if(t==='check')return`<label class="check"><input type="checkbox" id="${id}" ${v[n]?'checked':''}>${l}</label>`;
+    const c=t==='area'?`<textarea id="${id}" rows="9">${val}</textarea>`:t==='project'?`<select id="${id}">${options('None',v[n])}</select>`:t==='status'?`<select id="${id}"><option value="">No status yet</option>${STATUS.map(s=>`<option ${s===v[n]?'selected':''}>${s}</option>`).join('')}</select>`:`<input id="${id}" type="${t==='url'?'text':t}" ${t==='url'?'inputmode="url" placeholder="https://"':''} value="${val}" autocomplete="off">`;
+    return`<label for="${id}">${l}${c}</label>`}).join('');
+  if(!$('edit').open)$('edit').showModal();
+}
+const readForm=()=>Object.fromEntries(F[editing.k][1].map(([n,,t])=>[n,t==='check'?$('x-'+n).checked:$('x-'+n).value]));
+const err=(i,m)=>{$(i).textContent=m;$(i).hidden=false};
+$('f-edit').addEventListener('submit',async e=>{e.preventDefault();
+  const{k,x}=editing,v=readForm();for(const n of['title','name','next','link'])if(n in v)v[n]=v[n].trim();
+  if(k==='tasks'&&!v.title)return err('e-err','Give the task a name.');
+  if(k==='projects'&&!v.name)return err('e-err','Give the project a name.');
+  if(k==='notes'&&!v.title&&!v.body.trim())return err('e-err','Write a title or some text first.');
+  if(v.link){if(!/^[a-z]+:/i.test(v.link))v.link='https://'+v.link;if(!link(v.link))return err('e-err','The link must start with https://')}
+  const cur=data[k].find(o=>o.id===x.id)||x,next={...cur,...v};if(k==='notes')next.updated=Date.now();
+  if(await write(store.set(k,next))){$('edit').close();editing=null}else err('e-err','Not saved. Check your connection and press Save again.')});
+$('e-cancel').onclick=()=>$('edit').close();
+$('edit').addEventListener('close',()=>editing=null);
+$('e-del').onclick=()=>{const{k,x}=editing;$('edit').close();remove(k,x.id)};
+
+/* ---------- actions ---------- */
+const make={tasks:o=>({id:uid(),title:'',due:'',project:'',important:false,done:false,created:Date.now(),...o}),notes:o=>({id:uid(),title:'',body:'',project:'',pinned:false,created:Date.now(),updated:Date.now(),...o}),projects:()=>({id:uid(),name:'',status:'',next:'',link:'',created:Date.now()})};
+$('main').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!store)return;const{act,id}=b.dataset;
+  if(act==='new-note')openEdit('notes',make.notes({project:$('n-proj').value}),true);
+  else if(act==='new-project')openEdit('projects',make.projects(),true);
+  else if(act.startsWith('edit-')){const k=act.slice(5),x=data[k].find(o=>o.id===id);if(x)openEdit(k,x)}
+  else if(act==='tick'){const t=data.tasks.find(o=>o.id===id);if(t)write(store.set('tasks',{...t,done:!t.done,doneAt:t.done?0:Date.now()}))}
+  else if(act==='go-tasks'||act==='go-notes'){const k=act.slice(3);$(k[0]+'-proj').value=id;go(k)}
+  else if(act==='msg-del')remove('messages',id);
+  else if(act==='msg-task'){const m=data.messages.find(o=>o.id===id);if(m)openEdit('tasks',make.tasks({title:m.text.replace(/\s+/g,' ').slice(0,300),project:m.project||''}),true)}});
+$('f-task').addEventListener('submit',async e=>{e.preventDefault();const i=$('newtask'),title=i.value.trim();if(!title||!store)return;i.value='';if($('t-show').value==='done')$('t-show').value='open';if(!await write(store.set('tasks',make.tasks({title,project:$('t-proj').value})))&&!i.value)i.value=title});
+$('f-msg').addEventListener('submit',async e=>{e.preventDefault();const i=$('newmsg'),text=i.value.trim();if(!text||!store)return;i.value='';if(await write(store.set('messages',{id:uid(),text,project:$('m-proj').value,created:Date.now()})))bottom();else if(!i.value)i.value=text});
+for(const i of['t-show','t-proj','n-proj','m-proj'])$(i).addEventListener('change',()=>{$(i)._want=undefined;draw();if(i==='m-proj')bottom()});
+$('search').addEventListener('input',draw);
+document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();go(a.hash.slice(1))}});
+addEventListener('hashchange',route);
+
+/* ---------- backup ---------- */
+$('backup').onclick=()=>{if(!store)return;$('b-where').textContent=store.where;$('b-err').hidden=true;$('bk').showModal()};
+$('b-close').onclick=()=>$('bk').close();
+$('b-copy').onclick=async()=>{const s=JSON.stringify({app:'workplace',version:1,...data});try{await navigator.clipboard.writeText(s);$('b-copy').textContent='Copied'}catch{$('b-text').value=s;$('b-text').select();err('b-err','Copying was blocked. The text is selected below: copy it by hand.')}setTimeout(()=>$('b-copy').textContent='Copy my data',2500)};
+$('f-bk').addEventListener('submit',async e=>{e.preventDefault();let d;try{d=JSON.parse($('b-text').value)}catch{}
+  if(!d||d.app!=='workplace')return err('b-err','This is not a workplace backup. Paste the whole text you copied.');
+  const jobs=[];for(const k of KINDS)for(const x of Array.isArray(d[k])?d[k]:[])if(x&&/^[\w-]{1,80}$/.test(x.id))jobs.push([k,x]);
+  let n=0;for(const[k,x]of jobs){if(!await write(store.set(k,x)))break;n++}
+  if(n<jobs.length)return err('b-err',`Restored ${n} of ${jobs.length} items, then saving failed. Press Restore to try again.`);
+  $('b-text').value='';$('bk').close();toast(`Restored ${n} items`)});
+
+/* ---------- start ---------- */
+function useLocal(why){store=localStore();$('state').textContent=store.ok?why:'This browser is blocking storage, so nothing you add here will be kept.';$('state').hidden=!$('state').textContent;draw()}
+async function start(s){
+  const st=s||{};for(const[i,v]of Object.entries(st.f||{}))if($(i)){$(i).value=v;if(i.endsWith('-proj'))$(i)._want=v}
+  route();if(st.q){$('search').value=st.q;draw()}
+  if(!window.claude?.use){useLocal('');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
+  const slow=setTimeout(()=>{$('state').textContent='Still connecting. Check your internet, or close and reopen the page.'},10000);
+  db=await claude.use('db').catch(()=>null);
+  if(!db){clearTimeout(slow);return useLocal('Online saving is not available here, so this copy is saved in this browser only. Sign in to claude.ai to see your saved work.')}
+  const seen=new Set();
+  for(const k of KINDS)db.collection(k).onSnapshot(q=>{data[k]=q.docs.map(d=>({...d.data(),id:d.id}));seen.add(k);
+    if(seen.size===KINDS.length&&!store){clearTimeout(slow);store=dbStore();$('state').hidden=true;draw();bottom();if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v)}else draw()},
+    e=>{console.error(e);clearTimeout(slow);$('state').hidden=false;$('state').textContent='Your saved work could not be loaded. Close and reopen the page.'});
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({f:Object.fromEntries(['newtask','newmsg','t-show','t-proj','n-proj','m-proj'].map(i=>[i,$(i).value])),q:$('search').value,e:editing&&{...editing,v:readForm()}}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
