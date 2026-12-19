@@ -1,7 +1,7 @@
 # Status
 
 Read this first. It says what is done and what is next, so nothing needs checking again.
-Last updated: 2026-12-19, Windows app 1.2.0.
+Last updated: 2026-12-19, Windows app 1.3.0.
 
 ## Where things are
 
@@ -32,13 +32,17 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Windows app signs in to Hugging Face, Tripo and ElevenLabs by itself
 - Agent (Claude version): "Give to agent" in Chats starts the background task "My workplace agent" in the owner's Claude account. It never runs on a schedule. It follows `processes/workplace-agent.md` and writes the result back in the app. If it cannot start, the job can open in a Claude chat
 - The Claude version works on any PC or phone signed in to the owner's Claude account, with the same data. Added 3D models and sounds are saved online too (up to 10 MB each, about 55 MB in all)
-- On Windows, the version to use is the Claude one, opened in a browser or installed with **Install on this PC** in the Claude desktop app. The `.exe` from GitHub keeps separate data and has no agent
+- On Windows, the version to use is the Claude one, opened in a browser or installed with **Install on this PC** in the Claude desktop app. The `.exe` from GitHub keeps separate data
+- Agent in the `.exe` (1.3.0): "Give to agent" opens a Claude chat in the browser with the job written, and the answer stays in that chat
+- Free AI in the `.exe` (1.3.0): "Ask free AI" uses OpenRouter. It only uses models that cost nothing, switches when one is busy, and offers Claude when none answers. Free models may keep what they are sent, so no private shop data there
+- The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
 - Website is online. It opens empty and cannot sign in to these services
 
 ## Tested
 
 - With pretend services: sign-in, pictures, 3D, sounds up to the cost check
 - With real services: the Tripo and Hugging Face sign-in pages accept the app. ElevenLabs opens its sign-in, and checks the app only after that
+- The real OpenRouter sign-in and a real answer from a free AI are not tested yet
 - Not yet: a real Windows PC, a real sign-in, a real picture, 3D model or sound made from the app
 
 ## Next
@@ -46,6 +50,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. Owner: start the first agent job with Start agent. The real start has not been tested yet
+4. Open idea: a free agent that changes repositories by itself from GitHub. It needs the owner's own OpenRouter key saved as a GitHub secret. GitHub's own free AI was shut down on 2026-07-30
 
 ## Good to know
 
@@ -58,7 +63,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 | Date | Change |
 |---|---|
-| 2026-12-19 | Claude version: agent jobs. The Windows app and website do not have them |
+| 2026-12-19 | 1.3.0: the Windows app has the agent and free AIs that switch by themselves |
+| 2026-12-19 | Claude version: agent jobs. Windows app and website did not have them yet |
 | 2026-12-19 | Every active project got `CLAUDE.md` and `STATUS.md`; list of repositories added here |
 | 2026-12-19 | 1.2.0: ElevenLabs sign-in, public website, this file |
 | 2026-12-19 | 1.1.0: Windows app connects to Tripo and Hugging Face by itself |

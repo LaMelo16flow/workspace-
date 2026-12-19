@@ -12,7 +12,8 @@ Two main areas: **Chats** (a general chat plus one per project) and **Workspace*
 - **Create:** ElevenLabs makes picture choices and sounds (effects, music, voice lines); the picture you choose becomes a 3D model in Tripo. Nothing is spent without a tap that shows the cost
 - **To review:** everything new waits there until it is approved for a project
 - **Claude:** can suggest pictures and sounds (they wait for a tap), answers in Chats, add and update tasks and notes, and review a picture or model view (only in the Claude artifact)
-- **Agent:** give Claude a job for any project from Chats. It works in the background on GitHub and writes the result back here (only in the Claude artifact)
+- **Agent:** give Claude a job for any project from Chats. It works in the background on GitHub and writes the result back here (in the Claude artifact; in the Windows app the answer stays in the Claude chat)
+- **Free AI (Windows app):** answers in Chats with free models from OpenRouter and switches when one is busy
 - **Search** across everything, **undo** after deleting, and **backup / restore** as text
 
 ## Run it
@@ -37,12 +38,13 @@ Open the artifact in the Claude desktop app and press **Install on this PC** (or
 - `My-workplace-Portable.exe`: runs without installing
 - `My-workplace-Website.zip`: the website, ready for any web host
 
-These versions work without a Claude account and have no Claude chat. Each keeps its data on its own computer or browser; use **Backup** to move it.
+These versions work without a Claude account. Each keeps its data on its own computer or browser; use **Backup** to move it.
 
 ### Connections in the Windows app
 
 The app connects to the AI services itself; no connector or helper is needed. Press **Connections** and sign in once to each:
 
+- **Free AI (OpenRouter)** answers in Chats and reviews pictures. Only free models are used. They may keep what they are sent
 - **Hugging Face** draws the pictures to choose from
 - **Tripo** turns the chosen picture into 3D
 - **ElevenLabs** makes sounds, music and voice lines, and pictures when Hugging Face is not connected. Its sign-in reads `website/oauth-client.json` from the public website, so that page must stay online

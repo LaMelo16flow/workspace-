@@ -18,7 +18,7 @@ else {
     });
     const ai = services({ file: path.join(app.getPath('userData'), 'connections.bin'), safeStorage, version: app.getVersion(), openExternal: u => shell.openExternal(u) });
     const helper = import(pathToFileURL(path.join(__dirname, 'app', 'helper.mjs')).href).then(h => { h.HOSTS.push('hf.space'); return h });
-    const jobs = { status: () => ai.status(), connect: async id => { const r = await ai.connect(id); win?.show(); win?.focus(); return r }, disconnect: id => ai.disconnect(id), call: (...a) => ai.call(...a), file: async a => (await helper).part(a), put: async a => (await helper).putImage(a) };
+    const jobs = { status: () => ai.status(), connect: async id => { const r = await ai.connect(id); win?.show(); win?.focus(); return r }, disconnect: id => ai.disconnect(id), call: (...a) => ai.call(...a), ai: a => ai.ai(a), file: async a => (await helper).part(a), put: async a => (await helper).putImage(a) };
     ipcMain.handle('service', async (e, what, args) => {
       if (!e.senderFrame?.url.startsWith('workplace://app/') || !Object.hasOwn(jobs, what)) return { error: { code: 'bad_request', message: 'Not allowed.' } };
       try { return { ok: await jobs[what](...(args || [])) } } catch (x) { return { error: { code: x.code || (['file', 'put'].includes(what) ? 'tool_error' : 'upstream_error'), message: String(x.message || x) } } }

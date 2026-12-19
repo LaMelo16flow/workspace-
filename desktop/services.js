@@ -10,6 +10,10 @@ const SERVICES = {
   elevenlabs: { name: 'ElevenLabs', url: 'https://api.elevenlabs.io/v1/mcp', scope: 'flows image_video_generation text_to_speech voice_generation user_read', clientId: 'https://lamelodev-my-workplace.static.hf.space/oauth-client.json', ports: [47821, 47822, 47823],
     tools: ['account_get_usage', 'creative_generate_image', 'creative_generate_speech', 'creative_generate_in_flow', 'creative_get_flow_run_status', 'creative_list_voices'] },
 };
+// Free AI: OpenRouter lists many free models behind one sign-in. Only models that cost nothing are ever used.
+SERVICES.openrouter = { name: 'Free AI (OpenRouter)', url: 'https://openrouter.ai', key: true, tools: [] };
+const BEST = [/glm/, /intellect/, /nemotron.*ultra/, /flint/, /nemotron.*super/, /deepseek|qwen|kimi|gpt-oss|llama/, /gemma.*31b/, /gemma/], WEAK = /toolcall|lfm|nano|lightning|guard|-[1-4](\.\d)?b/;
+const rank = id => WEAK.test(id) ? 99 : (BEST.findIndex(x => x.test(id)) + 1 || 50);
 const fail = (code, message) => Object.assign(Error(message), { code });
 const b64 = b => Buffer.from(b).toString('base64url');
 
@@ -35,9 +39,23 @@ module.exports = function ({ file, safeStorage, openExternal, version, fetch: ge
     return { access: r.d.access_token, refresh: r.d.refresh_token || body.refresh_token, until: Date.now() + (r.d.expires_in || 3600) * 1000 };
   }
 
+  function answer(srv, redirect, state) {
+    return new Promise((ok, no) => {
+      const t = setTimeout(() => no(fail('cancelled', 'The sign-in took too long. Try again.')), 300000);
+      pending = e => { clearTimeout(t); no(e) };
+      srv.on('request', (q, a) => {
+        const u = new URL(q.url, redirect); if (u.pathname !== '/callback') { a.writeHead(404).end(); return }
+        const good = u.searchParams.get('state') === state, code = u.searchParams.get('code');
+        a.writeHead(200, { 'content-type': 'text/html; charset=utf-8', connection: 'close' }).end(`<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>My workplace</title><body style="font:20px system-ui;padding:40px">${good && code ? 'Connected. You can close this tab and go back to My workplace.' : 'The sign-in did not finish. Go back to My workplace and try again.'}`);
+        if (!good) return; // not an answer to our own request
+        clearTimeout(t); code ? ok(code) : no(fail('cancelled', 'The sign-in was not approved.'));
+      });
+    });
+  }
   async function connect(id) {
     const s = services[id]; if (!s) throw fail('bad_request', 'Unknown service.');
     pending?.(fail('cancelled', 'Another sign-in was started.'));
+    if (s.key) return connectKey(id, s);
     const { resource, as } = await discover(s), state = b64(crypto.randomBytes(24)), verifier = b64(crypto.randomBytes(48));
     const srv = http.createServer(), listen = port => new Promise((ok, no) => srv.once('error', no).listen(port, '127.0.0.1', () => { srv.off('error', no); ok() }));
     for (const port of s.ports || [0]) try { await listen(port); break } catch (e) { if (port === (s.ports || [0]).at(-1)) throw fail('upstream_error', 'The sign-in could not start. Restart the PC and try again.') }
@@ -51,17 +69,7 @@ module.exports = function ({ file, safeStorage, openExternal, version, fetch: ge
         client = { id: r.d.client_id, secret: auth === 'none' ? '' : r.d.client_secret };
       } else if (s.clientId) client = { id: s.clientId };
       else throw fail('unavailable', s.name + ' sign-in is not set up for this app yet.');
-      const wait = new Promise((ok, no) => {
-        const t = setTimeout(() => no(fail('cancelled', 'The sign-in took too long. Try again.')), 300000);
-        pending = e => { clearTimeout(t); no(e) };
-        srv.on('request', (q, a) => {
-          const u = new URL(q.url, redirect); if (u.pathname !== '/callback') { a.writeHead(404).end(); return }
-          const good = u.searchParams.get('state') === state, code = u.searchParams.get('code');
-          a.writeHead(200, { 'content-type': 'text/html; charset=utf-8', connection: 'close' }).end(`<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>My workplace</title><body style="font:20px system-ui;padding:40px">${good && code ? 'Connected. You can close this tab and go back to My workplace.' : 'The sign-in did not finish. Go back to My workplace and try again.'}`);
-          if (!good) return; // not an answer to our own request
-          clearTimeout(t); code ? ok(code) : no(fail('cancelled', 'The sign-in was not approved.'));
-        });
-      });
+      const wait = answer(srv, redirect, state);
       wait.catch(() => {});
       const a = new URL(secure(as.authorization_endpoint, 'The sign-in page'));
       for (const [k, v] of Object.entries({ response_type: 'code', client_id: client.id, redirect_uri: redirect, scope: s.scope, state, code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', resource })) a.searchParams.set(k, v);
@@ -70,6 +78,42 @@ module.exports = function ({ file, safeStorage, openExternal, version, fetch: ge
       saved[id] = { client, resource, token_endpoint: as.token_endpoint, ...tok }; delete sessions[id]; save();
     } finally { pending = null; srv.close(); srv.closeAllConnections?.() }
     return status();
+  }
+  async function connectKey(id, s) {
+    const state = b64(crypto.randomBytes(24)), verifier = b64(crypto.randomBytes(48)), srv = http.createServer();
+    await new Promise((ok, no) => srv.once('error', no).listen(0, '127.0.0.1', ok));
+    const redirect = `http://localhost:${srv.address().port}/callback`;
+    try {
+      const wait = answer(srv, redirect, state); wait.catch(() => {});
+      const a = new URL(s.url + '/auth');
+      for (const [k, v] of Object.entries({ callback_url: redirect, code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', key_label: 'My workplace', state })) a.searchParams.set(k, v);
+      await openExternal(a.href);
+      const r = await json(s.url + '/api/v1/auth/keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: await wait, code_verifier: verifier, code_challenge_method: 'S256' }) });
+      if (!r.ok || !r.d.key) throw fail('needs_reauth', 'The sign-in was not accepted.');
+      saved[id] = { key: r.d.key }; save();
+    } finally { pending = null; srv.close(); srv.closeAllConnections?.() }
+    return status();
+  }
+  let free = [], freeAt = 0; const resting = {};
+  // Tries the free AIs one after another until one answers. An AI that is busy rests for a few minutes.
+  async function ai({ messages, tools, images }) {
+    const s = services.openrouter, c = saved.openrouter; if (!c) throw fail('server_not_connected', s.name);
+    if (Date.now() - freeAt > 3600000 || !free.length) {
+      const r = await json(s.url + '/api/v1/models').catch(() => ({})); const l = (r.d?.data || []).filter(m => m.id.endsWith(':free') && !+m.pricing?.prompt && !+m.pricing?.completion && !m.id.startsWith('~'));
+      if (l.length) { free = l; freeAt = Date.now() } else if (!free.length) throw fail('upstream_error', 'The free AIs could not be reached. Check your internet.');
+    }
+    const fits = free.filter(m => (!tools?.length || m.supported_parameters?.includes('tools')) && (!images || m.architecture?.input_modalities?.includes('image'))).sort((a, b) => rank(a.id) - rank(b.id));
+    const order = [...fits.filter(m => !(resting[m.id] > Date.now())), ...fits.filter(m => resting[m.id] > Date.now())].slice(0, 8), tried = [], end = Date.now() + 240000;
+    for (const m of order) {
+      if (Date.now() > end) break;
+      let r, d; try { r = await get(s.url + '/api/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.key, 'x-title': 'My workplace' }, body: JSON.stringify({ model: m.id, messages, ...(tools?.length ? { tools } : {}), max_tokens: 4000 }), signal: AbortSignal.timeout(75000) }); d = await r.json() } catch { d = null }
+      const a = d?.choices?.[0]?.message;
+      if (r?.ok && a && (a.content || a.tool_calls?.length)) return { message: { role: 'assistant', content: a.content || '', ...(a.tool_calls?.length ? { tool_calls: a.tool_calls } : {}) }, model: m.name || m.id, cut: d.choices[0].finish_reason === 'length', tried };
+      if (r?.status === 401) { delete saved.openrouter; save(); throw fail('needs_reauth', s.name) }
+      if (r?.status === 429 && /per-day|daily/i.test(JSON.stringify(d || ''))) throw fail('free_used', 'The free AI limit for today is used up.');
+      resting[m.id] = Date.now() + 300000; tried.push(m.id);
+    }
+    throw fail('free_busy', 'All free AIs are busy right now.');
   }
   async function access(id, force) {
     const c = saved[id], s = services[id]; if (!c) throw fail('server_not_connected', s.name);
@@ -108,6 +152,6 @@ module.exports = function ({ file, safeStorage, openExternal, version, fetch: ge
   }
   const status = () => Object.entries(services).map(([id, s]) => ({ id, name: s.name, connected: !!saved[id], ready: true }));
   const disconnect = id => { delete saved[id]; delete sessions[id]; save(); return status() };
-  return { connect, disconnect, call, status };
+  return { connect, disconnect, call, status, ai };
 };
 module.exports.SERVICES = SERVICES;
