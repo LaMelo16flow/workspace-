@@ -30,6 +30,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - App: tasks, notes, projects, chats, search, backup, 3D model, image and texture viewer
 - Pictures first, then 3D for the chosen one, and sounds. Nothing joins a project without approval
 - Windows app signs in to Hugging Face, Tripo and ElevenLabs by itself
+- Agent (Claude version): Chats has "Give to agent". It opens a Claude chat with the job written; Claude follows `processes/workplace-agent.md` and writes the result back in the app
 - Website is online. It opens empty and cannot sign in to these services
 
 ## Tested
@@ -42,6 +43,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
+3. Owner: try the first agent job from the phone
+4. Open idea: start the agent with one tap, without opening a chat. It needs a background task in the owner's Claude account, which the owner has not approved yet
 
 ## Good to know
 
@@ -54,6 +57,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Claude version: agent jobs. The Windows app and website do not have them |
 | 2026-12-19 | Every active project got `CLAUDE.md` and `STATUS.md`; list of repositories added here |
 | 2026-12-19 | 1.2.0: ElevenLabs sign-in, public website, this file |
 | 2026-12-19 | 1.1.0: Windows app connects to Tripo and Hugging Face by itself |
