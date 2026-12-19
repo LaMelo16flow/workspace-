@@ -55,6 +55,9 @@ The app is for one person today. Going multi-user on your own hosting needs acco
 
 The layout and folder structure are inspired by [Mr. Mak Workspace](https://github.com/witnesstodark/mr-mak-workspace); no code or artwork was copied. The 3D viewer uses three.js (MIT) and the Draco decoder (Apache 2.0).
 
+## Reference workflow
+
+The target experience for the next stages is documented in [docs/reference-workflow.md](docs/reference-workflow.md). It maps the video’s verified chapter outline and Mr. Mak’s documented local-workspace pattern into a phased plan for local agent sessions, project context, skills, MCP integrations and an optional phone companion.
 
 ## Standalone provider setup
 
