@@ -19,6 +19,10 @@ ipcMain.handle('provider:request',async(_,p,endpoint,options={})=>{
  if(p==='elevenlabs')headers['xi-api-key']=key;
  if(p==='tripo')headers.Authorization='Bearer '+key;
  const response=await net.fetch(hosts[p]+endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined});
+ if(options.responseType==='base64'){
+  const bytes=Buffer.from(await response.arrayBuffer());
+  return {ok:response.ok,status:response.status,data:bytes.toString('base64'),contentType:response.headers.get('content-type')||'application/octet-stream',error:!response.ok?bytes.toString('utf8').slice(0,1000)||'HTTP '+response.status:undefined};
+ }
  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{data=raw.slice(0,3000)}
  return {ok:response.ok,status:response.status,data,error:!response.ok?(data?.error?.message||data?.message||data?.detail||'HTTP '+response.status):undefined};
 });
