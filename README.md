@@ -62,6 +62,10 @@ Sign-ins are kept encrypted on that PC and renew by themselves. No key or passwo
 
 No personal data is stored in this repository.
 
+## Free agent on GitHub
+
+Open a new issue with **Job for the free agent**, in this repository or in a project that has it. A free AI from OpenRouter makes the change on its own branch and answers in the issue; merge it if you like it. Comment in the issue to answer or continue. Only the owner can start it. It needs the secret `OPENROUTER_API_KEY` in that repository. Issues here are public.
+
 ## Connectors
 
 Creating assets only works in the Claude artifact, with these connectors in the owner's Claude account, named exactly: `Tripo3d MCP`, `ElevenLabs` and `Tripo Helper`. The helper is `helper/index.mjs`; it passes files along because the page cannot reach other websites, and it accepts only Tripo and ElevenLabs addresses.

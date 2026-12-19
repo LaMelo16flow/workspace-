@@ -35,6 +35,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - On Windows, the version to use is the Claude one, opened in a browser or installed with **Install on this PC** in the Claude desktop app. The `.exe` from GitHub keeps separate data
 - Agent in the `.exe` (1.3.0): "Give to agent" opens a Claude chat in the browser with the job written, and the answer stays in that chat
 - Free AI in the `.exe` (1.3.0): "Ask free AI" uses OpenRouter. It only uses models that cost nothing, switches when one is busy, and offers Claude when none answers. Free models may keep what they are sent, so no private shop data there
+- Free agent on GitHub: an issue titled "Agent: ..." by the owner starts it, in `workspace-`, `Primal-Bond`, `zombie-survival` and `AI-BATTLE-ROYAL`. The code is in `agent/` and `.github/workflows/agent.yml` here; each project has a small `agent-start.yml`. It only uses free AIs, cannot run commands or delete files, and offers its change for approval. Not in LC Store: free AIs may keep what they read
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
 - Website is online. It opens empty and cannot sign in to these services
 
@@ -49,8 +50,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
-3. Owner: start the first agent job with Start agent. The real start has not been tested yet
-4. Open idea: a free agent that changes repositories by itself from GitHub. It needs the owner's own OpenRouter key saved as a GitHub secret. GitHub's own free AI was shut down on 2026-07-30
+3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
+4. Owner: save the OpenRouter key as the secret `OPENROUTER_API_KEY` in each project that should use the free GitHub agent, then try a small job
 
 ## Good to know
 
@@ -63,6 +64,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Free agent on GitHub |
 | 2026-12-19 | 1.3.0: the Windows app has the agent and free AIs that switch by themselves |
 | 2026-12-19 | Claude version: agent jobs. Windows app and website did not have them yet |
 | 2026-12-19 | Every active project got `CLAUDE.md` and `STATUS.md`; list of repositories added here |
