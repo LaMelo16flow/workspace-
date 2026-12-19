@@ -51,7 +51,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
-4. Owner: save the OpenRouter key as the secret `OPENROUTER_API_KEY` in each project that should use the free GitHub agent, then try a small job
+4. Owner: save a free key as the secret `OPENROUTER_API_KEY` or `GEMINI_API_KEY` (both together give more per day; no billing on the Gemini project) in each project that should use the free GitHub agent, then try a small job
 
 ## Good to know
 

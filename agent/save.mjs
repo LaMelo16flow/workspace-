@@ -17,9 +17,9 @@ const say = {
   done: r.text || 'Done.', question: `**I need an answer first:** ${r.text}\n\nWrite it here and I continue.`,
   broken: `${r.text}\n\n**Do not merge this yet.** Part of the code is broken: ${(r.bad || []).join('; ').slice(0, 800)}\n\n${help.trim()}.`,
   long: `I did not finish in the turns I have.${help} to continue.`, busy: `All free AIs are busy now.${help} in a few minutes.`,
-  used: `The free AI limit for today is used up. It starts again at midnight UTC.${help} after that.`,
-  nokey: `The free agent needs your OpenRouter key once.\n\n1. Make a key at https://openrouter.ai/settings/keys\n2. Save it at https://github.com/${REPO}/settings/secrets/actions/new with the name \`OPENROUTER_API_KEY\`\n3. Write "try again" here\n\nNever paste the key in this issue: everyone can read it.`,
-  badkey: `OpenRouter did not accept the saved key. Make a new one at https://openrouter.ai/settings/keys, save it at https://github.com/${REPO}/settings/secrets/actions with the name \`OPENROUTER_API_KEY\`, then write "try again" here.`,
+  used: `The free AI limit for today is used up. OpenRouter starts again at midnight UTC, Gemini at midnight Pacific time.${help} after that. A second key gives you more: save a free Gemini key as \`GEMINI_API_KEY\` (https://aistudio.google.com/apikey).`,
+  nokey: `The free agent needs a key once. Either one works, and both together give you more each day.\n\n1. Make a key: OpenRouter at https://openrouter.ai/settings/keys, or Gemini at https://aistudio.google.com/apikey (do not link billing, so it stays free)\n2. Save it at https://github.com/${REPO}/settings/secrets/actions/new with the name \`OPENROUTER_API_KEY\` or \`GEMINI_API_KEY\`\n3. Write "try again" here\n\nNever paste a key in this issue: everyone can read it.`,
+  badkey: `The saved key was not accepted. Make a new one, save it at https://github.com/${REPO}/settings/secrets/actions with the same name, then write "try again" here.`,
 }[r.state];
 fs.writeFileSync('answer.md', say + where + (r.by ? `\n\n<sub>Free AI used: ${r.by}</sub>` : ''));
 sh('gh', ['issue', 'comment', NUMBER, '-R', REPO, '-F', 'answer.md']);

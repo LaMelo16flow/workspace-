@@ -3,26 +3,43 @@
 // It writes result.json; the workflow saves the change on a branch and answers in the issue.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, spawnSync } from 'node:child_process';
 
-const API = process.env.AGENT_API || 'https://openrouter.ai/api/v1', KEY = process.env.OPENROUTER_API_KEY, root = fs.realpathSync(process.env.PROJECT || 'project'), TURNS = 24;
+const TEST = process.env.AGENT_API, root = fs.realpathSync(process.env.PROJECT || 'project'), TURNS = 24;
 const { issue, comments } = JSON.parse(fs.readFileSync(process.env.TALK || 'talk.json', 'utf8'));
 const finish = r => { fs.writeFileSync('result.json', JSON.stringify(r)); console.log('Result:', r.state); process.exit() };
-if (!KEY) finish({ state: 'nokey' });
+// Two free sources, each with its own daily limit. Gemini is free while no billing is linked to its project.
+const SOURCES = [
+  { name: 'OpenRouter', key: process.env.OPENROUTER_API_KEY, api: TEST || 'https://openrouter.ai/api/v1' },
+  { name: 'Gemini', key: process.env.GEMINI_API_KEY, api: TEST ? TEST + '/gemini' : 'https://generativelanguage.googleapis.com/v1beta/openai' }].filter(s => s.key);
+if (!SOURCES.length) finish({ state: 'nokey' });
 
 // ---------- free AIs: only models that cost nothing, the best first, the next one when one is busy ----------
 const BEST = [/glm/, /intellect/, /nemotron.*ultra/, /flint/, /nemotron.*super/, /deepseek|qwen|kimi|gpt-oss|llama/, /gemma.*31b/, /gemma/], WEAK = /toolcall|lfm|nano|lightning|guard|-[1-4](\.\d)?b/;
-const rank = id => WEAK.test(id) ? 99 : BEST.findIndex(x => x.test(id)) + 1 || 50, rest = {}, used = new Set(), wait = s => new Promise(ok => setTimeout(ok, s * 1000 * (process.env.AGENT_API ? 0.001 : 1)));
-const models = await fetch(API + '/models').then(r => r.json()).then(d => d.data.filter(m => m.id.endsWith(':free') && !m.id.startsWith('~') && !+m.pricing.prompt && !+m.pricing.completion && m.supported_parameters?.includes('tools') && rank(m.id) < 99).sort((a, b) => rank(a.id) - rank(b.id))).catch(() => []);
-if (!models.length) finish({ state: 'busy' });
+const rank = id => WEAK.test(id) ? 99 : BEST.findIndex(x => x.test(id)) + 1 || 50, rest = {}, used = new Set(), wait = s => new Promise(ok => setTimeout(ok, s * 1000 * (TEST ? 0.001 : 1)));
+const get = s => fetch(s.api + '/models', { headers: { authorization: 'Bearer ' + s.key }, signal: AbortSignal.timeout(30000) }).then(async r => { const d = await r.json().catch(() => ({})); if (refused(r, d)) s.bad = true; return d.data || [] }).catch(() => []);
+const refused = (r, d) => r?.status === 401 || /api key not valid/i.test(JSON.stringify(d || ''));
+const gem = id => { const m = id.match(/^gemini-([\d.]+)-(hydrogen|flash|flash-lite)$/); return m ? (m[2] === 'flash-lite' ? 60 : 4) - m[1] / 10 : 99 };
+const models = [];
+for (const s of SOURCES) for (const m of await get(s)) {
+  const id = m.id.replace(/^models\//, '');
+  if (s.name === 'Gemini') { if (gem(id) < 99) models.push({ id, name: id, s, rank: gem(id) }) }
+  else if (id.endsWith(':free') && !id.startsWith('~') && !+m.pricing.prompt && !+m.pricing.completion && m.supported_parameters?.includes('tools') && rank(id) < 99) models.push({ id, name: m.name || id, s, rank: rank(id) });
+}
+models.sort((a, b) => a.rank - b.rank);
+if (!models.length) finish({ state: SOURCES.every(s => s.bad) ? 'badkey' : 'busy' });
+// Gemini signs its own tool calls and wants a mark on those made by another AI; the others do not know these marks
+const fit = (messages, s) => messages.map(m => m.tool_calls ? { ...m, tool_calls: m.tool_calls.map(({ extra_content, ...c }) => s.name === 'Gemini' ? { ...c, extra_content: extra_content || { google: { thought_signature: 'skip_thought_signature_validator' } } } : c) } : m);
 async function ask(messages) {
   for (let round = 0; round < 4; round++) {
     for (const m of models) {
-      if (rest[m.id] > Date.now()) continue;
-      let r, d; try { r = await fetch(API + '/chat/completions', { method: 'POST', headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json', 'x-title': 'My workplace agent' }, body: JSON.stringify({ model: m.id, messages, tools, max_tokens: 12000 }), signal: AbortSignal.timeout(240000) }); d = await r.json() } catch { d = null }
-      const a = d?.choices?.[0]?.message; if (r?.ok && a && (a.content || a.tool_calls?.length)) { used.add(m.name || m.id); return a }
-      if (r?.status === 401) finish({ state: 'badkey' });
-      if (r?.status === 429 && /per-day|daily/i.test(JSON.stringify(d))) return null;
-      console.log('Switching from', m.id, r?.status || 'no answer'); rest[m.id] = Date.now() + 180000;
+      if (m.off || m.s.off || rest[m.id] > Date.now()) continue;
+      let r, d; try { r = await fetch(m.s.api + '/chat/completions', { method: 'POST', headers: { authorization: 'Bearer ' + m.s.key, 'content-type': 'application/json', 'x-title': 'My workplace agent' }, body: JSON.stringify({ model: m.id, messages: fit(messages, m.s), tools, max_tokens: 12000 }), signal: AbortSignal.timeout(240000) }); d = await r.json() } catch { d = null }
+      const a = d?.choices?.[0]?.message; if (r?.ok && a && (a.content || a.tool_calls?.length)) { used.add(m.name); return a }
+      console.log('Switching from', m.id, r?.status || 'no answer');
+      if (refused(r, d)) m.s.off = m.s.bad = true;
+      else if (r?.status === 429 && /per.?day|daily/i.test(JSON.stringify(d))) (m.s.name === 'Gemini' ? m : m.s).off = true; // OpenRouter counts all its AIs together, Gemini each one
+      else rest[m.id] = Date.now() + 180000;
     }
+    if (models.every(m => m.off || m.s.off)) { if (SOURCES.every(s => s.bad)) finish({ state: 'badkey' }); return null }
     await wait(60); for (const k in rest) delete rest[k];
   }
   return undefined;
