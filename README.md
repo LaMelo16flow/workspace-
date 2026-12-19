@@ -32,7 +32,7 @@ Open the artifact in the Claude desktop app and press **Install on this PC** (or
 - `My-workplace-Portable.exe`: runs without installing
 - `My-workplace-Website.zip`: the website, ready for any web host
 
-The standalone Windows build supports a secure local API-key vault, direct Anthropic chat with local task/note tools, and direct ElevenLabs voice-line generation. Voice lines are generated with the saved ElevenLabs key and stored in the local Assets review queue. Tripo credentials can be saved and connection-tested, but direct Tripo model generation and local model downloads still need their standalone adapter; the existing Tripo connector workflow remains available in the Claude artifact. Each copy keeps its data on its own computer or browser; use **Backup** to move it.
+The standalone Windows build supports a secure local API-key vault, direct Anthropic chat with local task/note tools, direct ElevenLabs voice-line generation, and direct Tripo character animation. The Tripo workflow uploads a selected image, generates a P2 model with a 5,000-face limit, checks riggability, requires a biped, applies a Mixamo-compatible rig, retargets `preset:walk`, downloads the final GLB and places it in the local Assets review queue. The Tripo key remains in Electron's encrypted key vault. The browser/Netlify build continues to use the existing connector workflow and does not receive provider secrets. Each copy keeps its data on its own computer or browser; use **Backup** to move it.
 
 ## Where the data is saved
 
