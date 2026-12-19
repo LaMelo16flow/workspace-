@@ -34,7 +34,17 @@ header strong{font-size:17px;white-space:nowrap}header input{flex:1;max-width:42
   <input id="search" type="search" placeholder="Search" aria-label="Search everything">
   <button id="install" type="button" class="main" hidden>Install on this PC</button>
   <button id="backup" type="button">Backup</button>
+  <button id="settings" type="button" aria-label="AI provider settings">AI Settings</button>
 </header>
+<dialog id="ai-settings" aria-labelledby="ai-settings-title">
+  <h2 id="ai-settings-title">AI provider connections</h2>
+  <p class="soft">API keys are encrypted with Windows secure storage on the installed app. Never share your keys or commit them to GitHub.</p>
+  <div class="next"><h3>Anthropic / Claude</h3><p id="status-anthropic" class="soft">Not configured</p><label>API key<input id="key-anthropic" type="password" autocomplete="off" placeholder="sk-ant-…"></label><div class="foot"><button id="save-anthropic" type="button" class="main">Save key</button><button id="test-anthropic" type="button">Test</button><button id="remove-anthropic" type="button">Remove</button></div></div>
+  <div class="next"><h3>Tripo</h3><p id="status-tripo" class="soft">Not configured</p><label>API key<input id="key-tripo" type="password" autocomplete="off"></label><div class="foot"><button id="save-tripo" type="button" class="main">Save key</button><button id="test-tripo" type="button">Test</button><button id="remove-tripo" type="button">Remove</button></div></div>
+  <div class="next"><h3>ElevenLabs</h3><p id="status-elevenlabs" class="soft">Not configured</p><label>API key<input id="key-elevenlabs" type="password" autocomplete="off"></label><div class="foot"><button id="save-elevenlabs" type="button" class="main">Save key</button><button id="test-elevenlabs" type="button">Test</button><button id="remove-elevenlabs" type="button">Remove</button></div></div>
+  <p id="settings-msg" class="soft" role="status" hidden></p><div class="foot"><button id="ai-settings-close" type="button">Close</button></div>
+</dialog>
+
 
 <style>
 main{overflow-y:auto;padding:22px 16px 40px}
@@ -77,6 +87,9 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
 .msg p{white-space:pre-wrap;overflow-wrap:anywhere}.msg div{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap}.msg button{font-size:14px;padding:0 8px}
 .say button{flex:none}.say textarea{flex:1 1 100%}.say{flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:-40px;margin:0 -16px -40px;padding:12px 16px;background:var(--bg);display:flex;gap:8px;align-items:end;border-top:1px solid var(--line)}
 </style>
+<style>
+.activity{margin:0 0 22px}.activity .card{min-height:138px}.activity .bar{margin-top:4px}.activity .sect{gap:12px;flex-wrap:wrap}
+</style>
 <main id="main">
   <p id="adding" class="soft" role="status" hidden></p>
   <p id="state" class="soft" role="status">Opening your workplace…</p>
@@ -113,9 +126,10 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
     <div class="top"><h1>Assets</h1><div class="foot"><button id="totripo" hidden>Create</button><button class="main" id="pickbtn">Add files</button></div></div>
     <input id="pick" type="file" multiple hidden>
     <div class="pick">
-      <select id="f-kind" aria-label="Type"><option value="">All types</option><option value="model">3D models</option><option value="texture">Textures</option><option value="image">Images</option><option value="audio">Sounds</option></select>
+      <select id="f-kind" aria-label="Type"><option value="">All types</option><option value="model">3D models</option><option value="texture">Textures</option><option value="image">Images</option><option value="audio">Sounds</option><option value="video">Videos</option></select>
       <select id="f-proj" class="projects" data-none="All projects" aria-label="Project"></select>
     </div>
+    <div id="activity" class="activity" hidden></div>
     <div id="review" hidden></div>
     <div id="files"></div>
   </section>
@@ -217,7 +231,7 @@ dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}.check in
 #v-decide{padding:14px 20px;background:var(--plane);display:grid;gap:10px}
 #v-answer{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--plane);border-radius:8px;padding:14px}
 </style>
-<dialog id="view" aria-label="Preview"><div id="stage"><canvas id="v3"></canvas><img id="vimg" alt=""><audio id="vaud" controls hidden style="width:calc(100% - 32px)"></audio><div id="tiles"></div><p id="vmsg" role="status"><span></span><button type="button" class="main" id="v-find" hidden>Choose the file</button><button type="button" class="main" id="v-retry" hidden>Try again</button><button type="button" class="main" id="v-go" hidden></button></p></div>
+<dialog id="view" aria-label="Preview"><div id="stage"><canvas id="v3"></canvas><img id="vimg" alt=""><video id="vvideo" controls playsinline hidden style="width:100%;max-height:65vh;background:#000"></video><audio id="vaud" controls hidden style="width:calc(100% - 32px)"></audio><div id="tiles"></div><p id="vmsg" role="status"><span></span><button type="button" class="main" id="v-find" hidden>Choose the file</button><button type="button" class="main" id="v-retry" hidden>Try again</button><button type="button" class="main" id="v-go" hidden></button></p></div>
   <div class="vbar" id="vbar3"><button type="button" id="v-home">Reset view</button><button type="button" id="v-spin" aria-pressed="false">Spin</button><button type="button" id="v-wire" aria-pressed="false">Wireframe</button><button type="button" id="v-play" aria-pressed="true">Play</button><select id="v-clip" aria-label="Animation"></select></div>
   <div class="vbar" id="vbar2"><select id="v-shape" aria-label="Show as"><option value="flat">Flat image</option><option value="tiled">Repeating tiles</option><option value="sphere">On a sphere</option><option value="cube">On a cube</option></select><select id="v-rep" aria-label="Repeat"><option value="1">Repeat 1×</option><option value="2">Repeat 2×</option><option value="4">Repeat 4×</option><option value="8">Repeat 8×</option></select></div>
   <div id="v-decide" hidden><label for="v-into">Approve for<select id="v-into"></select></label><label class="check" id="v-restbox" hidden><input type="checkbox" id="v-rest" checked><span></span></label><div class="foot"><button type="button" class="bad" id="v-no">Reject</button><button type="button" class="main" id="v-yes">Approve</button></div></div>
@@ -230,6 +244,7 @@ dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}.check in
     <div class="foot"><button type="button" class="bad" id="v-del">Delete</button><button type="button" id="v-dark" aria-pressed="false">Dark background</button><button type="button" id="v-close">Close</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 
+<script src="src/standalone-ai.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), KINDS=['tasks','notes','projects','messages','files'];
@@ -273,12 +288,12 @@ const projCard=p=>{const all=data.tasks.filter(t=>t.project===p.id),d=all.filter
   const pic=approved().filter(f=>f.project===p.id&&f.thumb).sort((a,b)=>b.created-a.created)[0];
   return`<button class="card" style="overflow:hidden" data-act="project" data-id="${esc(p.id)}">${pic&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(pic.thumb)?`<img class="cover" src="${pic.thumb}" alt="">`:''}<h3>${esc(p.name)}</h3><span class="soft">${esc(p.status||'No status yet')}</span>${p.next?`<p><b>Next:</b> ${esc(p.next)}</p>`:''}${all.length?`<div class="bar"><i style="width:${Math.round(d/all.length*100)}%"></i></div><span class="soft">${d} of ${all.length} tasks done</span>`:'<span class="soft">No tasks yet</span>'}</button>`};
 const waiting=f=>!!f.state,approved=()=>data.files.filter(f=>!waiting(f));
-const KIND={model:'3D model',texture:'Texture',image:'Image',audio:'Sound'};
+const KIND={model:'3D model',texture:'Texture',image:'Image',audio:'Sound',video:'Video'};
 const num=(n,w,p=w+'s')=>`${n?n.toLocaleString('en-CA'):'no'} ${n===1?w:p}`;
 const mb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-const doing=f=>f.el?(f.el.stage==='fetch'?'Bringing it in…':f.kind==='audio'?'Making the sound…':'Drawing your choices…'):({create:'Asking Tripo…',model:'Tripo is making it…'+(f.tripo?.pct?' '+Math.round(f.tripo.pct)+'%':''),export:'Preparing the file…',fetch:'Bringing it in…'})[f.tripo?.stage]||'Working…';
+const doing=f=>f.stageLabel|| (f.el?(f.el.stage==='fetch'?'Saving generated media into the project…':f.kind==='audio'?'Making the sound…':'Drawing your choices…'):({upload:'Uploading reference image…',create:'Asking Tripo…',model:'Tripo is making it…'+(f.tripo?.pct?' '+Math.round(f.tripo.pct)+'%':''),'rig-check':'Checking character rig…',rig:'Rigging character…',animation:'Applying animation…',download:'Saving model into project…',export:'Preparing the file…',fetch:'Bringing it in…'})[f.tripo?.stage]||'Working…');
 const fileCard=f=>{const src=f.thumb&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.thumb)?f.thumb:f.blob&&/^[\w.-]+$/.test(f.blob)?'/_blob/'+f.blob:'';
-  return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:f.state==='making'?esc(doing(f)):f.state==='failed'?'Stopped. Tap to see why':f.state==='idea'?'Idea. Tap to create it':f.kind==='audio'?'Tap to listen'+(f.secs?'<br>'+Math.round(f.secs*10)/10+' s':''):'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[f.state==='pending'?'To review':f.state==='making'?'Being made':f.state==='idea'?'Suggested':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
+  return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:f.state==='making'?esc(doing(f)):f.state==='failed'?'Stopped. Tap to see why':f.state==='idea'?'Idea. Tap to create it':f.kind==='audio'?'Tap to listen'+(f.secs?'<br>'+Math.round(f.secs*10)/10+' s':''):f.kind==='video'?'Tap to play video':'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[f.state==='pending'?'To review':f.state==='making'?'Being made':f.state==='idea'?'Suggested':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
 const sect=(h,act,label)=>`<div class="sect"><h2>${h}</h2><button data-act="${act}">${label}</button></div>`;
 function drawProject(){
   const p=data.projects.find(x=>x.id===openP);$('p-edit').hidden=!p;
@@ -287,7 +302,7 @@ function drawProject(){
   for(const b of document.querySelectorAll('#v-project .tabs button'))b.setAttribute('aria-selected',b.dataset.tab===tab);
   const T=data.tasks.filter(t=>t.project===openP),open=T.filter(t=>!t.done).sort(order),done=T.filter(t=>t.done),N=data.notes.filter(n=>n.project===openP).sort((a,b)=>!!b.pinned-!!a.pinned||b.updated-a.updated),A=approved().filter(f=>f.project===openP).sort((a,b)=>b.created-a.created),u=link(p.link);
   const tk=l=>l.map(taskRow).join(''),nt=l=>l.length?`<div class="cards">${l.map(noteCard).join('')}</div>`:'<p class="soft">No notes yet.</p>',as=l=>l.length?`<div class="thumbs">${l.map(fileCard).join('')}</div>`:'<p class="soft">No models, pictures or sounds yet.</p>';
-  const W=data.files.filter(f=>waiting(f)&&f.project===openP).length,made=(tripo?`<p><button data-act="p-make" style="padding-left:0">Create a picture, model or sound</button></p>`:'')+(W?`<button class="card" data-act="p-review" style="width:100%;margin-bottom:12px"><b>${W} to review</b><span class="soft">Approve them to add them here.</span></button>`:'');
+  const W=data.files.filter(f=>waiting(f)&&f.project===openP).length,active=data.files.filter(f=>f.state==='making'&&f.project===openP),made=(tripo?`<p><button data-act="p-make" style="padding-left:0">Create a picture, model or sound</button></p>`:'')+(active.length?`<div class="sect"><h2>Generating in this project (${active.length})</h2><span class="soft">Live updates</span></div><div class="cards" style="margin-bottom:16px">${active.map(f=>{const pct=Math.max(0,Math.min(100,Number(f.progress??f.tripo?.pct??0)));return `<div class="card"><b>${esc(f.name)}</b><span class="soft">${esc(KIND[f.kind]||'Asset')}</span><p>${esc(doing(f))}</p><div class="bar"><i style="width:${pct}%"></i></div><span class="soft">${pct?Math.round(pct)+'%':'In progress'}</span></div>`}).join('')}</div>`:'')+(W?`<button class="card" data-act="p-review" style="width:100%;margin-bottom:12px"><b>${W} to review</b><span class="soft">Approve them to add them here.</span></button>`:'');
   $('p-body').innerHTML=tab==='tasks'?sect(`${open.length} to do, ${done.length} done`,'p-task','New task')+tk([...open,...done]):tab==='notes'?sect('Notes','p-note','New note')+nt(N):tab==='files'?sect('Assets','p-files','Add files')+made+as(A):
     `<div class="next"><span class="soft">${esc(p.status||'No status yet')}</span><p>${p.next?'Next: '+esc(p.next):'No next step set'}</p>${T.length?`<div class="bar"><i style="width:${Math.round(done.length/T.length*100)}%"></i></div><span class="soft">${done.length} of ${T.length} tasks done</span>`:''}${u?`<div class="acts"><a href="${esc(u)}" target="_blank" rel="noopener">Open project link</a></div>`:''}</div>`
     +sect('Tasks','p-task','New task')+(tk(open.slice(0,5))||'<p class="soft">Nothing to do.</p>')+sect('Assets','p-files','Add files')+made+as(A.slice(0,8))+sect('Notes','p-note','New note')+nt(N.slice(0,4));
@@ -313,10 +328,12 @@ function draw(){
   const mp=$('m-proj').value,ms=data.messages.filter(m=>(m.project||'')===mp).sort((a,b)=>a.created-b.created);
   $('log').innerHTML=ms.map(msgBox).join('')||empty('No messages in this thread','Ask Claude for help, or save a message for yourself. Claude can see your tasks, notes and projects, and can add or update tasks and notes.');
   const fp=$('f-proj').value,fk=$('f-kind').value,fs=approved().filter(f=>(!fp||f.project===fp)&&(!fk||f.kind===fk)).sort((a,b)=>b.created-a.created);
+  const active=data.files.filter(f=>f.state==='making').sort((a,b)=>b.created-a.created);$('activity').hidden=!active.length;
+  $('activity').innerHTML=active.length?`<div class="sect" style="margin-top:0"><h2>Live generation (${active.length})</h2><span class="soft">Files appear here as each step finishes.</span></div><div class="cards">${active.map(f=>{const pct=Math.max(0,Math.min(100,Number(f.progress??f.tripo?.pct??0)));return `<div class="card"><b>${esc(f.name)}</b><span class="soft">${esc(pname(f.project)||'No project selected')} · ${esc(KIND[f.kind]||'Asset')}</span><p>${esc(doing(f))}</p><div class="bar"><i style="width:${pct}%"></i></div><span class="soft">${pct?Math.round(pct)+'%':'In progress'}</span></div>`}).join('')}</div>`:'';
   const wait=data.files.filter(waiting).sort((a,b)=>b.created-a.created);$('review').hidden=!wait.length;
   $('review').innerHTML=wait.length?`<h2 class="group" style="margin:0 0 4px">To review (${wait.length})</h2><p class="soft" style="margin-bottom:10px">These are not in a project yet. Open one to approve or reject it.</p>${sets(wait)}<h2 class="group" style="margin-bottom:10px">Approved</h2>`:'';
   for(const a of document.querySelectorAll('nav a[href="#files"]')){let b=a.querySelector('b');if(!b){b=document.createElement('b');a.append(b)}b.textContent=wait.length||'';b.hidden=!wait.length;b.setAttribute('aria-label',wait.length+' to review')}
-  $('files').innerHTML=fs.length?`<div class="thumbs">${fs.map(fileCard).join('')}</div>`:empty('No assets here','Download a model, image or texture from Tripo3D, Hugging Face or another site to your phone, then press Add files. It opens GLB, glTF, FBX, OBJ, PNG, JPG, WebP, TGA, MP3, WAV and ZIP. For glTF or OBJ, select the model and its textures together.');
+  $('files').innerHTML=fs.length?`<div class="thumbs">${fs.map(fileCard).join('')}</div>`:empty('No assets here','Add models, images, videos or sounds here. It opens GLB, glTF, FBX, OBJ, PNG, JPG, WebP, TGA, MP4, WebM, MOV, MP3, WAV and ZIP. For glTF or OBJ, select the model and its textures together.');
   const q=$('search').value.trim().toLowerCase();
   if(q){const hit=(...a)=>a.some(s=>String(s||'').toLowerCase().includes(q)),
     r=[['Tasks',data.tasks.filter(t=>hit(t.title,pname(t.project))).sort(order).map(taskRow).join('')],['Notes',data.notes.filter(n=>hit(n.title,n.body)).map(noteCard).join(''),1],['Projects',data.projects.filter(p=>hit(p.name,p.next,p.status)).map(projCard).join(''),1],['Assets',data.files.filter(f=>hit(f.name,pname(f.project))).map(fileCard).join(''),2],['Messages',data.messages.filter(m=>hit(m.text)).map(msgBox).join('')]].filter(x=>x[1]);
@@ -398,7 +415,7 @@ $('p-edit').onclick=()=>{const p=data.projects.find(x=>x.id===openP);if(p)openEd
 
 /* ---------- assets: adding and keeping files ---------- */
 let assets=null,ai=null,aiCan={},V=null,cur=null,curUrl='',attach=null,addTo=null;const mem={};
-const MODEL=/\.(glb|gltf|fbx|obj)$/i,AUD=/\.(mp3|wav|ogg|m4a)$/i,PIC=/\.(png|jpe?g|webp|gif|svg|tga)$/i,TYPES={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4'};
+const MODEL=/\.(glb|gltf|fbx|obj)$/i,AUD=/\.(mp3|wav|ogg|m4a)$/i,VID=/\.(mp4|webm|mov|m4v)$/i,PIC=/\.(png|jpe?g|webp|gif|svg|tga)$/i,TYPES={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/mp4'};
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(Error('The 3D viewer could not load. Check your connection and try again.'))};document.head.append(s)});
 let libs;const lib3d=()=>libs??=(async()=>{if(!window.THREE3)await script('vendor/three-bundle.js');if(!window.Viewer3D)await script('src/viewer3d.js')})().catch(e=>{libs=null;throw e});
 const idb=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('workplace-files',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=()=>no(o.error);o.onsuccess=()=>{const d=o.result,t=d.transaction('f',mode),q=f(t.objectStore('f'));t.oncomplete=()=>{ok(q.result);d.close()};t.onerror=t.onabort=()=>{no(t.error);d.close()}}});
@@ -415,21 +432,22 @@ function small(src,w,h){const c=document.createElement('canvas'),k=Math.min(1,22
 async function addFiles(list){
   const say=t=>{$('adding').textContent=t;$('adding').hidden=!t};say('Reading your files…');
   try{
-    const got=await unpack(list),models=got.filter(f=>MODEL.test(f.name)),pics=got.filter(f=>PIC.test(f.name)),auds=got.filter(f=>AUD.test(f.name)),odd=got.filter(f=>!AUD.test(f.name)&&!MODEL.test(f.name)&&!PIC.test(f.name)&&!/\.(bin|mtl)$/i.test(f.name));
+    const got=await unpack(list),models=got.filter(f=>MODEL.test(f.name)),pics=got.filter(f=>PIC.test(f.name)),auds=got.filter(f=>AUD.test(f.name)),vids=got.filter(f=>VID.test(f.name)),odd=got.filter(f=>!AUD.test(f.name)&&!VID.test(f.name)&&!MODEL.test(f.name)&&!PIC.test(f.name)&&!/\.(bin|mtl)$/i.test(f.name));
     if(attach){const id=attach;attach=null;const m=models[0];if(!m)throw Error('Choose a 3D model file: GLB, glTF, FBX or OBJ.');await keepFiles(id,[m,...got.filter(f=>!MODEL.test(f.name))]);say('');return openFile(id)}
-    if(!models.length&&!pics.length&&!auds.length)throw Error(odd.length?`"${odd[0].name}" cannot be previewed. Use GLB, glTF, FBX, OBJ, PNG, JPG, WebP, GIF, SVG, TGA, MP3, WAV, OGG, M4A or ZIP.`:'No model, picture or sound was found in those files.');
+    if(!models.length&&!pics.length&&!auds.length&&!vids.length)throw Error(odd.length?`"${odd[0].name}" cannot be previewed. Use GLB, glTF, FBX, OBJ, PNG, JPG, WebP, GIF, SVG, TGA, MP4, WebM, MOV, MP3, WAV, OGG, M4A or ZIP.`:'No model, picture, video or sound was found in those files.');
     let last=null,lost=false;const base={project:addTo??$('f-proj').value},parts=models.some(m=>!/\.glb$/i.test(m.name)); // pictures picked with such a model are its textures
     for(const m of models){const files=/\.glb$/i.test(m.name)?[m]:[m,...got.filter(f=>!MODEL.test(f.name))];
       const d={id:uid(),name:m.name,kind:'model',size:files.reduce((n,f)=>n+f.blob.size,0),created:Date.now(),state:'pending',...base};
       if(!await keepFiles(d.id,files))lost=true;if(await write(store.set('files',d)))last=d.id}
     for(const a of auds){const d={id:uid(),name:a.name,kind:'audio',size:a.blob.size,created:Date.now(),state:'pending',...base};if(!await keepFiles(d.id,[a]))lost=true;if(await write(store.set('files',d)))last=d.id}
+    for(const v of vids){const d={id:uid(),name:v.name,kind:'video',size:v.blob.size,created:Date.now(),state:'pending',...base};if(!await keepFiles(d.id,[v]))lost=true;if(await write(store.set('files',d)))last=d.id}
     if(!parts)for(const[i,p]of pics.entries()){say(`Saving ${i+1} of ${pics.length}: ${p.name}`);
       const d={id:uid(),name:p.name,kind:/albedo|base_?colou?r|diffuse|normal|rough|metal|_ao|height|emiss|texture|tile|seamless|\.tga$/i.test(p.name)?'texture':'image',size:p.blob.size,created:Date.now(),state:'pending',...base};
       let t;try{t=await thumbOf(p.blob)}catch{throw Error(`"${p.name}" is damaged or is not a picture.`)}
       Object.assign(d,t);
       if(assets){const a=await assets.upload(p.blob);d.blob=a.id;mem[d.id]=[p]}else if(!await keepFiles(d.id,[p]))lost=true;
       if(await write(store.set('files',d)))last=d.id}
-    const many=models.length+auds.length+(parts?0:pics.length);say(lost?'This browser would not keep the file, so it stays only until you close the page.':odd.length?`Skipped ${odd.length} file(s) that cannot be previewed.`:many>1?`${many} files are waiting in Assets, under To review.`:'');
+    const many=models.length+auds.length+vids.length+(parts?0:pics.length);say(lost?'This browser would not keep the file, so it stays only until you close the page.':odd.length?`Skipped ${odd.length} file(s) that cannot be previewed.`:many>1?`${many} files are waiting in Assets, under To review.`:'');
     if(last&&(many===1||parts))openFile(last);
   }catch(e){console.error(e);say(e.message||'Those files could not be added. Try again.')}
 }
@@ -442,18 +460,19 @@ const press=(i,v)=>$(i).setAttribute('aria-pressed',v),pressed=i=>$(i).getAttrib
 const vmsg=(t,b)=>{$('vmsg').hidden=!t;$('vmsg').firstElementChild.textContent=t||'';$('v-find').hidden=!b;$('v-retry').hidden=$('v-go').hidden=true};
 async function viewer(){await lib3d();if(!V){try{V=Viewer3D($('v3'))}catch{throw Error('This browser cannot show 3D. Update it or try another one.')}}V.bg(pressed('v-dark'));V.start();return V}
 async function openFile(id){
-  const f=data.files.find(x=>x.id===id);if(!f)return;cur=id;const is3=f.kind==='model',snd=f.kind==='audio';$('vaud').pause();$('vaud').hidden=true;
-  $('v-name').value=f.name;$('v-proj').innerHTML=options('None',f.project);$('v-kind').value=f.kind;$('v-kindbox').hidden=is3||snd;decide(f);$('vbar3').hidden=!is3||waiting(f)&&f.state!=='pending';$('vbar2').hidden=is3||snd||waiting(f)&&f.state!=='pending';$('v-make3').hidden=!tripo||f.kind!=='image'||waiting(f)&&f.state!=='pending';$('v-3go').textContent='Make it 3D';
+  const f=data.files.find(x=>x.id===id);if(!f)return;cur=id;const is3=f.kind==='model',snd=f.kind==='audio',vid=f.kind==='video';$('vaud').pause();$('vaud').hidden=true;$('vvideo').pause();$('vvideo').hidden=true;
+  $('v-name').value=f.name;$('v-proj').innerHTML=options('None',f.project);$('v-kind').value=f.kind;$('v-kindbox').hidden=is3||snd;decide(f);$('vbar3').hidden=!is3||waiting(f)&&f.state!=='pending';$('vbar2').hidden=is3||snd||vid||waiting(f)&&f.state!=='pending';$('v-make3').hidden=!tripo||f.kind!=='image'||waiting(f)&&f.state!=='pending';$('v-3go').textContent='Make it 3D';
   $('v-info').textContent=[KIND[f.kind],f.w&&`${f.w} × ${f.h} px`,f.secs&&`${Math.round(f.secs*10)/10} seconds`,f.size&&mb(f.size)].filter(Boolean).join(' · ');$('v-miss').hidden=true;$('v-q').value='';$('v-del').textContent='Delete';
   $('v-answer').textContent=f.review||'';$('v-answer').hidden=$('v-note').hidden=!f.review;
   $('vimg').hidden=$('tiles').hidden=$('v3').hidden=true;$('v-shape').value='flat';$('v-rep').value='1';press('v-spin',false);press('v-wire',false);press('v-play',true);$('v-ai').hidden=!aiCan.images||snd||waiting(f)&&f.state!=='pending';$('v-ai').style.display=$('v-ai').hidden?'none':'grid';
-  $('v-ask').disabled=true;vmsg(is3?'Opening the model…':snd?'Opening the sound…':'Opening the picture…');if(!$('view').open)$('view').showModal();$('view').scrollTop=0;
+  $('v-ask').disabled=true;vmsg(is3?'Opening the model…':snd?'Opening the sound…':vid?'Opening the video…':'Opening the picture…');if(!$('view').open)$('view').showModal();$('view').scrollTop=0;
   if(f.state==='making')return vmsg(doing(f)+' You can close this: it carries on while the app is open.');
   if(f.state==='failed'){vmsg(f.error||'This stopped.');$('v-retry').hidden=f.el?!f.el.flow:f.tripo?.stage==='create'||f.tripo?.stage==='model';return}
   if(f.state==='idea'){vmsg(f.req.text);$('v-go').textContent=`Create for about ${elCost(f.req)} ElevenLabs credits`;$('v-go').hidden=!tripo;return}
   try{
     if(snd){let files=await getFiles(id);if(!files&&f.el?.flow&&tripo){files=[await elFile(f)];await keepFiles(id,files)}if(cur!==id)return;if(!files)return vmsg('This sound was added on another device. Add it again to hear it here.');
       URL.revokeObjectURL(curUrl);$('vaud').src=curUrl=URL.createObjectURL(files[0].blob);$('vaud').hidden=false;vmsg('');return}
+    if(vid){const files=await getFiles(id);if(cur!==id)return;if(!files)return vmsg('This video is not stored on this device. Add it again to preview it here.');URL.revokeObjectURL(curUrl);$('vvideo').src=curUrl=URL.createObjectURL(files[0].blob);$('vvideo').hidden=false;$('vvideo').load();vmsg('');return}
     if(is3){
       let files=await getFiles(id);if(cur!==id)return;
       if(!files&&f.tripo?.export&&tripo){files=await fromTripo(f,p=>cur===id&&vmsg('Bringing the model from Tripo… '+p));await keepFiles(id,files);if(cur!==id)return}
@@ -470,7 +489,7 @@ async function openFile(id){
       $('vimg').src=u;await $('vimg').decode();if(cur!==id)return;await shape();
     }
     $('v-ask').disabled=false;
-  }catch(e){console.error(e);if(cur===id)vmsg(is3?'This model could not be opened. '+(e.message||''):snd?'This sound could not be opened. '+(e.message||''):'This picture could not be opened.')}
+  }catch(e){console.error(e);if(cur===id)vmsg(is3?'This model could not be opened. '+(e.message||''):snd?'This sound could not be opened. '+(e.message||''):vid?'This video could not be opened. '+(e.message||''):'This picture could not be opened.')}
 }
 const mates=f=>f.batch?data.files.filter(x=>x.batch===f.batch&&x.state==='pending'&&x.id!==f.id):[];
 function decide(f){const w=waiting(f),m=mates(f).length;$('v-restbox').hidden=!m||f.state!=='pending';$('v-rest').checked=true;$('v-restbox').lastElementChild.textContent=m===1?'Reject the other one':`Reject the other ${m}`;$('v-decide').hidden=!w;$('v-decide').style.display=w?'grid':'none';$('v-proj').parentElement.hidden=w;$('v-del').hidden=w;$('v-no').textContent='Reject';
@@ -490,7 +509,7 @@ $('v-home').onclick=()=>V?.home();$('v-clip').onchange=e=>V?.clip(+e.target.valu
 for(const[i,m]of[['v-spin','spin'],['v-wire','wire'],['v-play','play']])$(i).onclick=()=>{const on=!pressed(i);press(i,on);V?.[m](on)};
 $('v-dark').onclick=()=>{const on=!pressed('v-dark');press('v-dark',on);$('stage').classList.toggle('night',on);V?.bg(on)};
 $('v-find').onclick=()=>{attach=cur;$('view').close();$('pick').click()};
-$('v-close').onclick=()=>$('view').close();$('view').addEventListener('close',()=>{cur=null;$('vaud').pause();V?.stop();rev?.abort()});
+$('v-close').onclick=()=>$('view').close();$('view').addEventListener('close',()=>{cur=null;$('vaud').pause();$('vvideo').pause();V?.stop();rev?.abort()});
 for(const[i,k]of[['v-name','name'],['v-proj','project'],['v-kind','kind']])$(i).onchange=()=>{const f=data.files.find(x=>x.id===cur),v=$(i).value.trim();if(f&&(v||k!=='name'))write(store.set('files',{...f,[k]:v}))};
 $('v-del').onclick=()=>{if($('v-del').textContent==='Delete')$('v-del').textContent='Tap again to delete for good';else dropFile()};
 async function dropFile(){const f=data.files.find(x=>x.id===cur);if(!f)return;$('view').close();if(await discard(f))toast(waiting(f)?'Rejected':'Deleted')}
@@ -498,6 +517,7 @@ async function dropFile(){const f=data.files.find(x=>x.id===cur);if(!f)return;$(
 /* ---------- Tripo: make a model, then bring it into To review ---------- */
 const TR='Tripo3d MCP',HELP='Tripo Helper'; // the connectors' names in the owner's Claude account
 let tripo=null,pc=false;const busy=new Set();
+window.workplaceAI?.onTripoProgress?.(async p=>{if(!p?.id||!store)return;const f=data.files.find(x=>x.id===p.id);if(!f)return;const n={...f,progress:Number(p.progress)||f.progress||0,stageLabel:String(p.message||'Working…'),tripo:{...f.tripo,stage:p.stage}};if(await write(store.set('files',n))){const i=data.files.findIndex(x=>x.id===p.id);if(i>=0)data.files[i]=n;draw()}});
 const TYPES3={p1:['smart_mesh','Nexus-v1.0-20260214',35],v31:['hd','v3.1-20260211',15],v35:['hd','v3.5-20261108',30]};
 async function connectTripo(){tripo=await claude.use('mcp').catch(()=>null);if(!tripo)return;$('totripo').hidden=false;if(location.hash==='#tripo')route();setInterval(tick,8000)}
 const tErr=(e,s)=>e?.code==='selection_required'?`You have two connectors called "${s}". Choose which one this page should use, or remove the one you do not use.`:e?.code==='server_not_connected'||e?.code==='server_not_found'?`The "${e.server||s}" connector is not in your Claude account. Add it with exactly that name, then try again.`:e?.code==='needs_reauth'?`Sign in to "${e.server||s}" again in your Claude connector settings.`:e?.code==='tool_error'?`${s===HELP?'The helper':s===EL?'ElevenLabs':'Tripo'} said: ${String(e.message||'no reason given').slice(0,300)}`:e?.code?`Could not reach ${s} (${e.code}). Try again in a moment.`:e?.message||'Something went wrong.';
@@ -528,7 +548,7 @@ async function step(f){const t=f.tripo;
     if(!t.exTask){const key=t.exKey||uid()+uid();if(!t.exKey)f=await upd(f,{},{exKey:key});const k=taskOf(await T3('export_model',{idempotency_key:key,source_model_id:t.model,format:'glb'}));if(!k.task_id)throw Error('Tripo did not start preparing the file.');return upd(f,{},{exTask:k.task_id})}
     const k=taskOf(await T3('get_model_task',{task_id:t.exTask}));if(END[k.status])return upd(f,{state:'failed',error:'Tripo could not prepare the file. Your plan may have no downloads left this month.'},{exTask:'',exKey:''});
     if(k.status==='success'){if(!k.export_id)return stopAt(f,'Tripo prepared the file but gave no download.');return upd(f,{},{export:k.export_id,stage:'fetch'})}return}
-  if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:'pending',size:files[0].blob.size,error:''},{});toast(n.name+' is ready to review')}}
+  if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:f.project?'':'pending',size:files[0].blob.size,error:'',progress:100,stageLabel:'Saved in project Assets.'},{});toast(f.project?n.name+' was added to '+pname(f.project):n.name+' is ready to review')}}
 async function tick(){if(!tripo||!store||document.hidden&&!pc)return;
   for(const f of data.files)if(f.state==='making'&&f.el&&!f.el.flow&&!busy.has(f.id)&&Date.now()-f.created>180000)store.set('files',{...f,state:'failed',error:'The app closed before ElevenLabs answered. Check your ElevenLabs account before creating it again.'}).catch(()=>{});
   for(const f of data.files.filter(f=>f.state==='making'&&!busy.has(f.id)&&(f.tripo||f.el?.flow))){busy.add(f.id);
@@ -551,6 +571,19 @@ async function make3(src,type,project){ // a chosen picture becomes a Tripo task
   const files=src.blob?null:await getFiles(src.id),u=src.blob?'/_blob/'+src.blob:files&&URL.createObjectURL(files[0].blob);if(!u)throw Error('Open this picture on the device where it was added, then try again.');
   const i=await loadImg(u),k=Math.min(1,1024/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,i.naturalWidth*k);c.height=Math.max(1,i.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
   const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88)),bytes=new Uint8Array(await b.arrayBuffer());let bin='';for(let n=0;n<bytes.length;n+=8192)bin+=String.fromCharCode(...bytes.subarray(n,n+8192));
+  if(window.workplaceAI?.desktop&&window.workplaceAI.tripoCharacter){
+    busy.add(f.id);await store.set('files',f);
+    try{
+      const result=await window.workplaceAI.tripoCharacter({id:f.id,image:btoa(bin),mime:'image/jpeg',name:f.name});
+      const raw=atob(result.data),out=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)out[n]=raw.charCodeAt(n);
+      const blob=new Blob([out],{type:'model/gltf-binary'}),name=f.name.replace(/\\.glb$/i,'')+'.glb';
+      if(!await keepFiles(f.id,[{name,blob}]))throw Error('The animated model could not be saved on this device.');
+      const saved={...f,name,kind:'model',size:blob.size,error:'',progress:100,stageLabel:'Added to project Assets.',tripo:{stage:'complete',animation:result.animation,rig:result.rig,spec:result.spec}};if(project)delete saved.state;else saved.state='pending';
+      await store.set('files',saved);const ix=data.files.findIndex(x=>x.id===f.id);if(ix>=0)data.files[ix]=saved;draw();
+      toast(project?name+' was added to '+pname(project):name+' is ready to review');return true;
+    }catch(e){await stopAt(f,e.message||'Tripo character generation failed.').catch(()=>{});throw e}
+    finally{busy.delete(f.id)}
+  }
   const g=(await T3('create_image_upload_grant',{content_type:'image/jpeg',size_bytes:bytes.length})).upload_grant;await say3(HELP,'put_tripo_image',{upload_url:g.upload_url,headers:g.required_headers,data:btoa(bin)}); // free so far
   busy.add(f.id);await store.set('files',f);
   try{const t=taskOf(await T3('image_to_model',{idempotency_key:key,family,model_version,image_key:g.object_key,texture:true,texture_quality:'standard',face_limit:10000}));if(t.task_id)await upd(f,{},{task:t.task_id,stage:'model'})}
@@ -558,10 +591,10 @@ async function make3(src,type,project){ // a chosen picture becomes a Tripo task
 $('v-3go').onclick=async()=>{const f=data.files.find(x=>x.id===cur),t=$('v-3type').value,b=$('v-3go');if(!f)return;const pr=f.state==='pending'?$('v-into').value:f.project;
   if(!b.textContent.startsWith('Yes')){b.textContent=`Yes, use about ${TYPES3[t][2]+10} Tripo credits`;return}
   b.disabled=true;b.textContent='Sending the picture to Tripo…';
-  try{await make3(f,t,pr||'');
+  try{const direct=await make3(f,t,pr||'');
     if(f.state==='pending'){const others=$('v-restbox').hidden||!$('v-rest').checked?[]:mates(f);if(pr){const n={...f,project:pr,approvedAt:Date.now()};delete n.state;await store.set('files',n)}for(const o of others)await discard(o)}
-    $('view').close();go('files');toast('Tripo is making the 3D model')}
-  catch(e){console.error(e);$('v-miss').textContent=(e.message||'That did not work.')+' No credits were used.';$('v-miss').hidden=false}b.disabled=false;b.textContent='Make it 3D'};
+    $('view').close();go('files');toast(direct?'Animated character is ready to review':'Tripo is making the 3D model')}
+  catch(e){console.error(e);$('v-miss').textContent=(e.message||'That did not work.')+' If generation started, Tripo may have consumed credits.';$('v-miss').hidden=false}b.disabled=false;b.textContent='Make it 3D'};
 $('v-3type').onchange=()=>$('v-3go').textContent='Make it 3D';
 
 /* ---------- ElevenLabs: pictures to choose from, and sounds ---------- */
@@ -570,11 +603,23 @@ const elCost=r=>Math.ceil(r.what==='image'?r.count*PIXC[r.quality]:r.what==='sfx
 const LOOK={object:'One single object, whole object inside the frame, three-quarter front view, plain light grey background, soft even lighting, no text. Game asset concept.',character:'One single character, full body inside the frame, front view, standing in an A-pose with arms away from the body, plain light grey background, soft even lighting, no text. Game character concept.',texture:'Seamless tileable texture seen straight from above, flat even lighting, no shadows at the edges, no objects, no text.',art:'Game concept art, no text.'};
 const elArgs=r=>r.what==='image'?['creative_generate_image',{prompt:r.text+'. '+LOOK[r.purpose],model_id:'gpt-image-2.5-sunburst',generations_count:r.count,model_parameters:{aspect_ratio:'1:1',quality:r.quality,resolution:'1K'}}]:r.what==='tts'?['creative_generate_speech',{prompt:r.text,model_id:'eleven_v4',voice_id:r.voice,generations_count:1}]:['creative_generate_in_flow',{prompt:r.text,node_type:r.what,model_id:r.what==='sfx'?'eleven_text_to_sound_v3':'eleven_music_v2_5',generations_count:1,model_parameters:r.what==='sfx'?{duration_seconds:r.secs,loop:!!r.loop}:{duration_seconds:r.secs,instrumental:true}}];
 async function elStart(f){const n={...f,state:'making',error:'',el:{stage:'start'}};busy.add(f.id);
-  try{await store.set('files',n);const[t,a]=elArgs(f.req),r=await say3(EL,t,a),ids=r?.session_ids||(r?.session_id?[r.session_id]:[]);
+  try{
+    if(f.req?.what==='tts'&&window.workplaceAI?.desktop){
+      const path='/v1/text-to-speech/'+encodeURIComponent(f.req.voice)+'?output_format=mp3_44100_128';
+      const r=await window.workplaceAI.request('elevenlabs',path,{method:'POST',body:{text:f.req.text,model_id:'eleven_v3'},responseType:'base64'});
+      if(!r.ok)throw Error(r.error||'ElevenLabs speech generation failed.');
+      const raw=atob(r.data),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const blob=new Blob([bytes],{type:r.contentType||'audio/mpeg'}),name=(f.name||'Voice line').replace(/\.[^/.]+$/,'')+'.mp3';
+      if(!await keepFiles(f.id,[{name,blob}]))throw Error('The generated audio could not be saved on this device.');
+      await store.set('files',{...n,state:f.project?'':'pending',size:blob.size,error:'',el:{provider:'elevenlabs',model:'eleven_v3',voice:f.req.voice}});
+      toast(name+' is ready to review');return;
+    }
+    await store.set('files',n);const[t,a]=elArgs(f.req),r=await say3(EL,t,a),ids=r?.session_ids||(r?.session_id?[r.session_id]:[]);
     if(!r?.flow_id||!ids.length)throw Error('ElevenLabs did not confirm this. Check your ElevenLabs account before creating it again.');
-    await store.set('files',{...n,el:{stage:'wait',flow:r.flow_id,sessions:ids}})}
-  catch(e){console.error(e);await store.set('files',{...n,state:'failed',error:SURE.includes(e.code)?e.message:e.kind==='tool'?'ElevenLabs may or may not have started. Check your ElevenLabs account before creating it again.':e.message}).catch(()=>{})}
-  busy.delete(f.id)}
+    await store.set('files',{...n,el:{stage:'wait',flow:r.flow_id,sessions:ids}})
+  }catch(e){console.error(e);await store.set('files',{...n,state:'failed',error:SURE.includes(e.code)?e.message:e.kind==='tool'?'ElevenLabs may or may not have started. Check your ElevenLabs account before creating it again.':e.message}).catch(()=>{})}
+  finally{busy.delete(f.id)}
+}
 const elRun=f=>say3(EL,'creative_get_flow_run_status',{flow_id:f.el.flow,session_ids:f.el.sessions});
 async function elGet(m,name){const u=m.master_url||m.url,ext=(new URL(u).pathname.match(/\.(\w{2,4})$/)||[,m.kind==='audio'?'mp3':'png'])[1].toLowerCase();return{name:name+'.'+ext,blob:new Blob([await getUrl(u)],{type:TYPES[ext]||(m.kind==='audio'?'audio/mpeg':'image/png')})}}
 async function elFile(f){const r=await elRun(f),m=(r.media||[]).find(m=>m.generation_id===f.el.gen);if(!m)throw Error('ElevenLabs no longer has this file.');return elGet(m,f.name.replace(/\.\w+$/,''))}
@@ -582,7 +627,7 @@ async function elStep(f){const r=await elRun(f);if(!r.all_completed&&!r.has_fail
   if(!media.length){await store.set('files',{...f,state:'failed',error:'ElevenLabs could not make this. Try describing it in another way.',el:{...f.el,flow:''}});return}
   if(f.el.stage!=='fetch')await store.set('files',f={...f,el:{...f.el,stage:'fetch'}});
   for(const[i,m]of media.entries()){const id=f.id+'-'+(i+1);if(data.files.some(x=>x.id===id))continue;const name=f.name+(media.length>1?' '+(i+1):''),file=await elGet(m,name);
-    const d={id,name,kind:f.kind,size:file.blob.size,created:Date.now(),project:f.project,state:'pending',batch:f.id,req:f.req,el:{flow:f.el.flow,sessions:f.el.sessions,gen:m.generation_id}};if(m.duration_secs)d.secs=m.duration_secs;
+    const d={id,name,kind:f.kind,size:file.blob.size,created:Date.now(),project:f.project,state:f.project?'':'pending',batch:f.id,req:f.req,el:{flow:f.el.flow,sessions:f.el.sessions,gen:m.generation_id}};if(m.duration_secs)d.secs=m.duration_secs;
     if(f.kind!=='audio'){Object.assign(d,await thumbOf(file.blob));if(assets)d.blob=(await assets.upload(file.blob)).id}
     if(!d.blob)await keepFiles(id,[file]);else mem[id]=[file];await store.set('files',d)}
   await store.del('files',f.id);toast(media.length>1?`${media.length} choices are ready`:f.name+' is ready to review')}
@@ -595,7 +640,13 @@ function mkShow(){const r=mkReq(),a=mk==='audio';for(const b of document.querySe
   $('mk-label').textContent=r.what==='tts'?'What the voice says':'Describe it';$('mk-text').placeholder={image:'For example: a rusty metal crate with yellow warning stripes',sfx:'For example: heavy wooden door creaking open, close, indoors',music:'For example: slow, tense, dark strings and low drums',tts:'For example: [whispering] Stay close. The night is not empty.'}[r.what];
   $('mk-text').maxLength=r.what==='sfx'?450:2000;$('mk-cost').textContent=r.what==='tts'&&!r.text?'About 1 ElevenLabs credit for every 2 letters.':`About ${elCost(mkReq())} ElevenLabs credits.`;mkSure(false);if(r.what==='tts'&&a&&!voices)loadVoices()}
 function mkSure(v){$('mk-sure').hidden=!v;$('mk-go').hidden=v;if(v)$('mk-sure').scrollIntoView({block:'center'})}
-async function loadVoices(){if(!tripo||voices)return;voices=1;try{const r=await say3(EL,'creative_list_voices',{use_cases:['characters_animation'],page_size:50});$('mk-voice').innerHTML=(r.voices||[]).map(v=>`<option value="${esc(v.voice_id)}">${esc(v.name)}${v.labels?.language?' ('+esc(v.labels.language)+')':''}</option>`).join('')||'<option value="">No voices found</option>'}catch(e){voices=0;$('mk-voice').innerHTML='<option value="">Could not load voices</option>';err('mk-err',e.message)}}
+async function loadVoices(){if(voices)return;voices=1;try{
+  let list=[];
+  if(window.workplaceAI?.desktop){const r=await window.workplaceAI.request('elevenlabs','/v1/voices',{method:'GET'});if(!r.ok)throw Error(r.error||'Could not load ElevenLabs voices.');list=r.data?.voices||[]}
+  else {if(!tripo)throw Error('Connect ElevenLabs first.');const r=await say3(EL,'creative_list_voices',{use_cases:['characters_animation'],page_size:50});list=r.voices||[]}
+  $('mk-voice').innerHTML=list.map(v=>`<option value="${esc(v.voice_id)}">${esc(v.name)}${v.labels?.language?' ('+esc(v.labels.language)+')':''}</option>`).join('')||'<option value="">No voices found</option>';
+  if(!list.length)voices=0;
+}catch(e){voices=0;$('mk-voice').innerHTML='<option value="">Could not load voices</option>';err('mk-err',e.message)}}
 document.getElementById('mk-tabs').addEventListener('click',e=>{const t=e.target.closest('[data-mk]')?.dataset.mk;if(t){mk=t;$('mk-err').hidden=true;mkShow()}});
 $('mk-sound').addEventListener('change',()=>{$('mk-secs').value=$('mk-sound').value==='sfx'?'5':'30'});
 for(const i of['mk-purpose','mk-sound','mk-count','mk-quality','mk-secs','mk-loop','mk-voice'])$(i).addEventListener('change',mkShow);$('mk-text').addEventListener('input',mkShow);$('mk-no').onclick=()=>mkSure(false);mkShow();
@@ -629,7 +680,10 @@ $('tr-list').addEventListener('click',async e=>{const b=e.target.closest('[data-
 /* ---------- Claude ---------- */
 const AIERR={not_granted:'Claude was not allowed to run here. Reopen the page to be asked again.',rate_limited:'You have reached a Claude limit for now. Try again later.',session_expired:'Sign in to Claude again, then retry.',sampling_disabled:'Claude is not available for this account.',refused:'Claude declined to answer that. Try asking in another way.',image_rejected:'Claude could not read this picture.',prompt_too_large:'That was too long. Try a shorter message.'};
 const aiErr=e=>AIERR[e?.code]||'Claude did not answer. Check your connection and try again.';
-async function connectAI(){ai=await claude.use('sample').catch(()=>null);if(!ai)return;const l=await ai.limits().catch(()=>({}));aiCan={images:!!l.images,tools:!!l.tools};$('ask').hidden=false;$('keep').textContent='Just save'}
+async function connectAI(){
+  if(window.workplaceStandaloneAI){ai=window.workplaceStandaloneAI;aiCan={images:true,tools:true};$('ask').hidden=false;$('keep').textContent='Just save';return}
+  ai=await claude?.use?.('sample').catch(()=>null);if(!ai)return;const l=await ai.limits().catch(()=>({}));aiCan={images:!!l.images,tools:!!l.tools};$('ask').hidden=false;$('keep').textContent='Just save'
+}
 let ctl=null,rev=null;
 const S={type:'string'},okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d:'';
 function tools(changes){
@@ -713,7 +767,7 @@ function useLocal(why){store=localStore();$('state').textContent=store.ok?why:'T
 async function start(s){
   const st=s||{};for(const[i,v]of Object.entries(st.f||{}))if($(i)){$(i).value=v;if(i.endsWith('-proj'))$(i)._want=v;if(i==='tr-type')tripoCost();if(i==='mk-text')mkShow()}
   route();if(st.tab){tab=st.tab;draw()}if(st.q){$('search').value=st.q;draw()}
-  if(!window.claude?.use){useLocal('');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
+  if(!window.claude?.use){connectAI();useLocal('Saved on this device. Connect Claude, Tripo and ElevenLabs in AI Settings.');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
   const slow=setTimeout(()=>{$('state').textContent='Still connecting. Check your internet, or close and reopen the page.'},10000);
   connectAI();connectTripo();connectPC();claude.use('assets').catch(()=>null).then(a=>assets=a);
   db=await claude.use('db').catch(()=>null);
@@ -728,5 +782,113 @@ hot?.snapshot?.(()=>({tab,f:Object.fromEntries(['newtask','newmsg','t-show','t-p
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
+
+<style id="melo-mak-redesign">
+/* Melo Workspace — Luminous Mak-inspired visual layer */
+:root{
+  color-scheme:dark;
+  --bg:#171619;--ink:#f4f1f4;--soft:#aaa3ad;--plane:#211f24;
+  --line:#39343d;--mark:#e7a4c8;--bad:#ff958f;
+  --pink:#e7a4c8;--surface:#1c1a1f;--surface-raised:#242128;
+  --shadow:0 14px 40px #0003;
+}
+:root[data-theme=light]{
+  color-scheme:light;--bg:#f7f4f6;--ink:#28232a;--soft:#746c76;
+  --plane:#eee9ee;--line:#ddd5dd;--mark:#b95b91;--pink:#b95b91;
+  --surface:#fff;--surface-raised:#fff;--shadow:0 12px 34px #3b20300d;
+}
+body{background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+header{
+  min-height:68px;padding:12px 24px;gap:14px;background:var(--surface);
+  border-bottom:1px solid var(--line);position:relative;z-index:2;
+}
+header strong{font-size:16px;letter-spacing:.02em;font-weight:700}
+header strong::before{
+  content:"M";display:inline-grid;place-items:center;width:30px;height:30px;
+  margin-right:10px;border-radius:9px;background:var(--pink);color:#241b22;
+  font-size:15px;vertical-align:middle;
+}
+header input{max-width:520px;min-height:40px;margin-left:auto;background:var(--bg);border-color:var(--line);border-radius:9px}
+button,input,select,textarea{border-radius:9px}
+button{transition:background .16s ease,border-color .16s ease,transform .16s ease}
+button:hover{background:color-mix(in srgb,var(--pink) 12%,transparent)}
+button:active{transform:translateY(1px)}
+.main{background:var(--pink);color:#241b22;border:1px solid var(--pink);font-weight:700}
+.main:hover{background:color-mix(in srgb,var(--pink) 86%,white);color:#241b22}
+input,select,textarea{background:var(--surface);border-color:var(--line);border-radius:9px}
+input:focus,select:focus,textarea:focus{border-color:var(--pink);outline:2px solid color-mix(in srgb,var(--pink) 22%,transparent)}
+main{padding:30px clamp(18px,4vw,52px) 48px;background:var(--bg)}
+main>section{max-width:1120px}
+h1{font-size:clamp(27px,3vw,36px);letter-spacing:-.035em;font-weight:650}
+h2{font-size:16px;letter-spacing:-.01em}
+h3{font-size:15px}
+.soft{color:var(--soft)}
+.top{align-items:center;margin-bottom:22px}
+.add{margin-bottom:18px}
+.add input{background:var(--surface)}
+.group{margin-top:28px}
+.row{border-top-color:var(--line)}
+.cards{gap:16px}
+.card,.thumb,.set,.next,.empty{
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  box-shadow:0 2px 10px #0000000a;
+}
+.card{padding:18px;gap:10px;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+button.card:hover,.thumb:hover{border-color:color-mix(in srgb,var(--pink) 65%,var(--line));transform:translateY(-2px);box-shadow:var(--shadow)}
+.thumb{overflow:hidden}
+.thumb i{background:var(--surface-raised);color:var(--soft)}
+.thumb b{font-size:14px}
+.tabs{border-bottom-color:var(--line);gap:5px;margin-bottom:22px}
+.tabs button{min-height:40px;border-radius:8px;color:var(--soft)}
+.tabs button[aria-selected=true]{background:color-mix(in srgb,var(--pink) 17%,var(--surface));color:var(--pink);box-shadow:inset 0 -2px var(--pink)}
+.set,.next{padding:18px;margin-bottom:16px}
+.next{gap:12px}
+.chat{border-top-color:var(--line);padding:14px 8px;border-radius:8px}
+.chat:hover{background:var(--surface)}
+.msg{background:var(--surface-raised);border:1px solid var(--line)}
+.msg.ai{background:var(--surface);border-color:var(--line)}
+.say{background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(14px);border-top-color:var(--line)}
+.bar{background:var(--line)}
+.bar i{background:var(--pink)}
+.hot b{background:var(--pink);color:#241b22}
+nav{background:var(--surface)}
+nav a{color:var(--soft);transition:color .15s ease,background .15s ease}
+nav a:hover{color:var(--ink);background:color-mix(in srgb,var(--pink) 9%,transparent)}
+nav a[aria-current]{background:color-mix(in srgb,var(--pink) 15%,var(--surface));color:var(--pink);box-shadow:inset 3px 0 var(--pink)}
+nav a>b{background:var(--pink);color:#241b22}
+nav::before{
+  content:"YOUR WORKSPACE";display:none;color:var(--soft);font-size:10px;
+  letter-spacing:.14em;font-weight:700;padding:18px 20px 8px;
+}
+#side{border-color:var(--line)}
+dialog{background:var(--surface);border-color:var(--line);border-radius:14px;box-shadow:var(--shadow)}
+dialog .next{box-shadow:none}
+.crumb{color:var(--soft)}
+.crumb a{color:var(--pink);text-decoration:none}
+.sect{margin-top:28px}
+@media(min-width:800px){
+  body{grid-template:68px minmax(0,1fr)/244px minmax(0,1fr)}
+  header{grid-column:1/3;padding-left:26px;padding-right:28px}
+  nav{grid-area:2/1;display:flex;flex-direction:column;align-items:stretch;border:0;border-right:1px solid var(--line);padding:0 12px 18px;overflow-y:auto}
+  nav::before{display:block}
+  nav a{flex:none;display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:0 13px;margin:2px 0;min-height:44px;font-size:14px;border-radius:9px}
+  nav a[aria-current]{box-shadow:none}
+  nav #side{margin-top:14px;padding-top:12px}
+  nav #side a{min-height:40px;font-size:13px;padding-left:13px}
+  main{grid-area:2/2;padding:34px clamp(24px,4vw,58px) 52px}
+}
+@media(max-width:799px){
+  header{padding:10px 14px;gap:8px;min-height:60px}
+  header strong{font-size:0}
+  header strong::before{margin-right:0}
+  header input{max-width:none;min-width:80px}
+  header button{padding:0 9px;font-size:13px}
+  nav{background:var(--surface);border-top-color:var(--line)}
+  nav a[aria-current]{box-shadow:inset 0 2px var(--pink)}
+  main{padding:22px 16px 38px}
+}
+@media(prefers-reduced-motion:reduce){button,.card,.thumb,nav a{transition:none!important}}
+</style>
+<!-- CI: validate the latest project asset progress UI build. -->
 </body>
 </html>

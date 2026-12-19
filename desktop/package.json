@@ -1,18 +1,39 @@
 {
   "name": "my-workplace",
   "productName": "My workplace",
-  "version": "1.0.0",
+  "version": "1.2.0-preview.1",
   "description": "Tasks, notes, projects and game assets in one place",
   "author": "LaMelo16flow",
   "private": true,
   "main": "main.js",
-  "scripts": { "start": "node copy.js && electron .", "build": "node copy.js && electron-builder --win --publish never" },
-  "devDependencies": { "electron": "39.2.7", "electron-builder": "26.4.0" },
+  "scripts": {
+    "start": "node copy.js && electron .",
+    "build": "node copy.js && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "39.2.7",
+    "electron-builder": "26.4.0"
+  },
   "build": {
     "appId": "com.lamelo16flow.workplace",
-    "files": ["main.js", "app/**"],
-    "win": { "icon": "icon.png", "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": true, "artifactName": "My-workplace-Setup.${ext}" },
-    "portable": { "artifactName": "My-workplace-Portable.${ext}" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "artifactName": "My-workplace-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "My-workplace-Portable.${ext}"
+    }
   }
 }

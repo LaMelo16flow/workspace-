@@ -1,9 +1,9 @@
 name: Release
-# Makes the Windows app and the website package. On main it also publishes them on the Releases
-# page, once for each version number in desktop/package.json.
+# Builds Windows installers and a website ZIP. Feature-branch builds publish a
+# prerelease for testing; main publishes the stable release.
 on:
   push:
-    branches: [main, workplace-app]
+    branches: [main, workplace-app, feature/standalone-ai-connections]
     paths: ['index.html', 'src/**', 'vendor/**', 'desktop/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
@@ -30,7 +30,15 @@ jobs:
           path: |
             desktop/dist/My-workplace-*.exe
             My-workplace-Website.zip
-      - name: Publish the release
+      - name: Publish preview release
+        if: github.ref == 'refs/heads/feature/standalone-ai-connections'
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V="v$(node -p "require('./desktop/package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V is already released."; exit 0; fi
+          gh release create "$V" desktop/dist/My-workplace-*.exe My-workplace-Website.zip --target "$GITHUB_SHA" --title "My workplace $V (Preview)" --prerelease --notes "Preview build from feature/standalone-ai-connections. Windows: Setup installs it, Portable runs without installing. Website: unzip it and put the files on any web host. This is a test release, not the stable production release."
+      - name: Publish stable release
         if: github.ref == 'refs/heads/main'
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
