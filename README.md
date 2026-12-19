@@ -32,7 +32,7 @@ Open the artifact in the Claude desktop app and press **Install on this PC** (or
 - `My-workplace-Portable.exe`: runs without installing
 - `My-workplace-Website.zip`: the website, ready for any web host
 
-The standalone Windows build supports a secure local API-key vault and direct Anthropic chat with local task/note tools. Tripo and ElevenLabs credentials can be saved and connection-tested in AI Settings; their generation workflows still need standalone API adapters before they can replace the Claude connector versions. Each keeps its data on its own computer or browser; use **Backup** to move it.
+The standalone Windows build supports a secure local API-key vault, direct Anthropic chat with local task/note tools, and direct ElevenLabs voice-line generation. Voice lines are generated with the saved ElevenLabs key and stored in the local Assets review queue. Tripo credentials can be saved and connection-tested, but direct Tripo model generation and local model downloads still need their standalone adapter; the existing Tripo connector workflow remains available in the Claude artifact. Each copy keeps its data on its own computer or browser; use **Backup** to move it.
 
 ## Where the data is saved
 
@@ -58,4 +58,4 @@ The layout and folder structure are inspired by [Mr. Mak Workspace](https://gith
 
 ## Standalone provider setup
 
-In the Windows app, open **AI Settings** and save your own Anthropic, Tripo and ElevenLabs API keys. The Windows app stores keys encrypted using Electron `safeStorage`; keys are not placed in the renderer, source files, or installer. Anthropic chat uses the saved key and the app's local task/note tools. Tripo and ElevenLabs key validation is available, but their full asset-generation workflows still require provider-specific API adapters; the existing connector workflows continue to work in the Claude artifact environment. Do not put private keys in the website build or commit them to GitHub.
+In the Windows app, open **AI Settings** and save your own Anthropic, Tripo and ElevenLabs API keys. The Windows app stores keys encrypted using Electron `safeStorage`; keys are not placed in the renderer, source files, or installer. Anthropic chat uses the saved key and the app's local task/note tools. ElevenLabs voice-line generation uses the saved key directly in the Windows app. Tripo key validation is available, but direct Tripo model generation and model-file download are not yet implemented; the existing connector workflow continues to work in the Claude artifact environment. Do not put private keys in the website build or commit them to GitHub.
