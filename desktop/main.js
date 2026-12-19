@@ -31,7 +31,7 @@ ipcMain.handle('provider:request',async(_,p,endpoint,options={})=>{
 async function tripoJson(key, endpoint, method='GET', body) {
   const r=await fetch('https://openapi.tripo3d.ai/v3'+endpoint,{
     method,headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},
-    ...(body?{body:JSON.stringify(body)}:{})
+    ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(30000)
   });
   const raw=await r.text();let j;try{j=JSON.parse(raw)}catch{throw Error('Tripo returned an unreadable response ('+r.status+').')}
   if(!r.ok||j.code!==undefined&&j.code!==0)throw Error(j.message||j.error?.message||j.data?.message||'Tripo request failed ('+r.status+').');
@@ -66,7 +66,7 @@ ipcMain.handle('tripo:character',async(_,payload={})=>{
   const mime=payload.mime==='image/png'?'image/png':'image/jpeg';
   if(mime==='image/png'?(bytes[0]!==0x89||bytes[1]!==0x50):(bytes[0]!==0xff||bytes[1]!==0xd8))throw Error('The selected image is not a valid JPEG or PNG.');
   const form=new FormData();form.set('file',new Blob([bytes],{type:mime}),mime==='image/png'?'character.png':'character.jpg');
-  const upload=await fetch('https://openapi.tripo3d.ai/v3/files',{method:'POST',headers:{Authorization:'Bearer '+key},body:form});
+  const upload=await fetch('https://openapi.tripo3d.ai/v3/files',{method:'POST',headers:{Authorization:'Bearer '+key},body:form,signal:AbortSignal.timeout(60000)});
   const uploadRaw=await upload.text();let uploaded;try{uploaded=JSON.parse(uploadRaw)}catch{throw Error('Tripo file upload returned an unreadable response.')}
   if(!upload.ok||uploaded.code!==0||!uploaded.data?.file_token)throw Error(uploaded.message||uploaded.data?.message||'Tripo image upload failed.');
   const input=uploaded.data.file_token;
