@@ -587,7 +587,7 @@ async function elStart(f){const n={...f,state:'making',error:'',el:{stage:'start
       const r=await window.workplaceAI.request('elevenlabs',path,{method:'POST',body:{text:f.req.text,model_id:'eleven_v3'},responseType:'base64'});
       if(!r.ok)throw Error(r.error||'ElevenLabs speech generation failed.');
       const raw=atob(r.data),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-      const blob=new Blob([bytes],{type:r.contentType||'audio/mpeg'}),name=(f.name||'Voice line').replace(/\\.[^/.]+$/,'')+'.mp3';
+      const blob=new Blob([bytes],{type:r.contentType||'audio/mpeg'}),name=(f.name||'Voice line').replace(/\.[^/.]+$/,'')+'.mp3';
       if(!await keepFiles(f.id,[{name,blob}]))throw Error('The generated audio could not be saved on this device.');
       await store.set('files',{...n,state:'pending',size:blob.size,error:'',el:{provider:'elevenlabs',model:'eleven_v3',voice:f.req.voice}});
       toast(name+' is ready to review');return;
