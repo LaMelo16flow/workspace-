@@ -126,7 +126,7 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
     <div class="top"><h1>Assets</h1><div class="foot"><button id="totripo" hidden>Create</button><button class="main" id="pickbtn">Add files</button></div></div>
     <input id="pick" type="file" multiple hidden>
     <div class="pick">
-      <select id="f-kind" aria-label="Type"><option value="">All types</option><option value="model">3D models</option><option value="texture">Textures</option><option value="image">Images</option><option value="audio">Sounds</option></select>
+      <select id="f-kind" aria-label="Type"><option value="">All types</option><option value="model">3D models</option><option value="texture">Textures</option><option value="image">Images</option><option value="audio">Sounds</option><option value="video">Videos</option></select>
       <select id="f-proj" class="projects" data-none="All projects" aria-label="Project"></select>
     </div>
     <div id="activity" class="activity" hidden></div>
@@ -293,7 +293,7 @@ const num=(n,w,p=w+'s')=>`${n?n.toLocaleString('en-CA'):'no'} ${n===1?w:p}`;
 const mb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const doing=f=>f.stageLabel|| (f.el?(f.el.stage==='fetch'?'Saving generated media into the project…':f.kind==='audio'?'Making the sound…':'Drawing your choices…'):({upload:'Uploading reference image…',create:'Asking Tripo…',model:'Tripo is making it…'+(f.tripo?.pct?' '+Math.round(f.tripo.pct)+'%':''),'rig-check':'Checking character rig…',rig:'Rigging character…',animation:'Applying animation…',download:'Saving model into project…',export:'Preparing the file…',fetch:'Bringing it in…'})[f.tripo?.stage]||'Working…');
 const fileCard=f=>{const src=f.thumb&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.thumb)?f.thumb:f.blob&&/^[\w.-]+$/.test(f.blob)?'/_blob/'+f.blob:'';
-  return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:f.state==='making'?esc(doing(f)):f.state==='failed'?'Stopped. Tap to see why':f.state==='idea'?'Idea. Tap to create it':f.kind==='audio'?'Tap to listen'+(f.secs?'<br>'+Math.round(f.secs*10)/10+' s':''):'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[f.state==='pending'?'To review':f.state==='making'?'Being made':f.state==='idea'?'Suggested':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
+  return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:f.state==='making'?esc(doing(f)):f.state==='failed'?'Stopped. Tap to see why':f.state==='idea'?'Idea. Tap to create it':f.kind==='audio'?'Tap to listen'+(f.secs?'<br>'+Math.round(f.secs*10)/10+' s':''):f.kind==='video'?'Tap to play video':'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[f.state==='pending'?'To review':f.state==='making'?'Being made':f.state==='idea'?'Suggested':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
 const sect=(h,act,label)=>`<div class="sect"><h2>${h}</h2><button data-act="${act}">${label}</button></div>`;
 function drawProject(){
   const p=data.projects.find(x=>x.id===openP);$('p-edit').hidden=!p;
@@ -509,7 +509,7 @@ $('v-home').onclick=()=>V?.home();$('v-clip').onchange=e=>V?.clip(+e.target.valu
 for(const[i,m]of[['v-spin','spin'],['v-wire','wire'],['v-play','play']])$(i).onclick=()=>{const on=!pressed(i);press(i,on);V?.[m](on)};
 $('v-dark').onclick=()=>{const on=!pressed('v-dark');press('v-dark',on);$('stage').classList.toggle('night',on);V?.bg(on)};
 $('v-find').onclick=()=>{attach=cur;$('view').close();$('pick').click()};
-$('v-close').onclick=()=>$('view').close();$('view').addEventListener('close',()=>{cur=null;$('vaud').pause();V?.stop();rev?.abort()});
+$('v-close').onclick=()=>$('view').close();$('view').addEventListener('close',()=>{cur=null;$('vaud').pause();$('vvideo').pause();V?.stop();rev?.abort()});
 for(const[i,k]of[['v-name','name'],['v-proj','project'],['v-kind','kind']])$(i).onchange=()=>{const f=data.files.find(x=>x.id===cur),v=$(i).value.trim();if(f&&(v||k!=='name'))write(store.set('files',{...f,[k]:v}))};
 $('v-del').onclick=()=>{if($('v-del').textContent==='Delete')$('v-del').textContent='Tap again to delete for good';else dropFile()};
 async function dropFile(){const f=data.files.find(x=>x.id===cur);if(!f)return;$('view').close();if(await discard(f))toast(waiting(f)?'Rejected':'Deleted')}
