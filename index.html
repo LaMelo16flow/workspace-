@@ -87,6 +87,9 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
 .msg p{white-space:pre-wrap;overflow-wrap:anywhere}.msg div{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap}.msg button{font-size:14px;padding:0 8px}
 .say button{flex:none}.say textarea{flex:1 1 100%}.say{flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:-40px;margin:0 -16px -40px;padding:12px 16px;background:var(--bg);display:flex;gap:8px;align-items:end;border-top:1px solid var(--line)}
 </style>
+<style>
+.activity{margin:0 0 22px}.activity .card{min-height:138px}.activity .bar{margin-top:4px}.activity .sect{gap:12px;flex-wrap:wrap}
+</style>
 <main id="main">
   <p id="adding" class="soft" role="status" hidden></p>
   <p id="state" class="soft" role="status">Opening your workplace…</p>
@@ -126,6 +129,7 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
       <select id="f-kind" aria-label="Type"><option value="">All types</option><option value="model">3D models</option><option value="texture">Textures</option><option value="image">Images</option><option value="audio">Sounds</option></select>
       <select id="f-proj" class="projects" data-none="All projects" aria-label="Project"></select>
     </div>
+    <div id="activity" class="activity" hidden></div>
     <div id="review" hidden></div>
     <div id="files"></div>
   </section>
@@ -287,7 +291,7 @@ const waiting=f=>!!f.state,approved=()=>data.files.filter(f=>!waiting(f));
 const KIND={model:'3D model',texture:'Texture',image:'Image',audio:'Sound'};
 const num=(n,w,p=w+'s')=>`${n?n.toLocaleString('en-CA'):'no'} ${n===1?w:p}`;
 const mb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-const doing=f=>f.el?(f.el.stage==='fetch'?'Bringing it in…':f.kind==='audio'?'Making the sound…':'Drawing your choices…'):({create:'Asking Tripo…',model:'Tripo is making it…'+(f.tripo?.pct?' '+Math.round(f.tripo.pct)+'%':''),export:'Preparing the file…',fetch:'Bringing it in…'})[f.tripo?.stage]||'Working…';
+const doing=f=>f.stageLabel|| (f.el?(f.el.stage==='fetch'?'Saving generated media into the project…':f.kind==='audio'?'Making the sound…':'Drawing your choices…'):({upload:'Uploading reference image…',create:'Asking Tripo…',model:'Tripo is making it…'+(f.tripo?.pct?' '+Math.round(f.tripo.pct)+'%':''),'rig-check':'Checking character rig…',rig:'Rigging character…',animation:'Applying animation…',download:'Saving model into project…',export:'Preparing the file…',fetch:'Bringing it in…'})[f.tripo?.stage]||'Working…');
 const fileCard=f=>{const src=f.thumb&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.thumb)?f.thumb:f.blob&&/^[\w.-]+$/.test(f.blob)?'/_blob/'+f.blob:'';
   return`<button class="thumb" data-act="view" data-id="${esc(f.id)}"><i>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:f.state==='making'?esc(doing(f)):f.state==='failed'?'Stopped. Tap to see why':f.state==='idea'?'Idea. Tap to create it':f.kind==='audio'?'Tap to listen'+(f.secs?'<br>'+Math.round(f.secs*10)/10+' s':''):'No preview yet'}</i><b>${esc(f.name)}</b><span class="soft">${[f.state==='pending'?'To review':f.state==='making'?'Being made':f.state==='idea'?'Suggested':'',KIND[f.kind]||'File',esc(pname(f.project))].filter(Boolean).join(' · ')}</span></button>`};
 const sect=(h,act,label)=>`<div class="sect"><h2>${h}</h2><button data-act="${act}">${label}</button></div>`;
@@ -298,7 +302,7 @@ function drawProject(){
   for(const b of document.querySelectorAll('#v-project .tabs button'))b.setAttribute('aria-selected',b.dataset.tab===tab);
   const T=data.tasks.filter(t=>t.project===openP),open=T.filter(t=>!t.done).sort(order),done=T.filter(t=>t.done),N=data.notes.filter(n=>n.project===openP).sort((a,b)=>!!b.pinned-!!a.pinned||b.updated-a.updated),A=approved().filter(f=>f.project===openP).sort((a,b)=>b.created-a.created),u=link(p.link);
   const tk=l=>l.map(taskRow).join(''),nt=l=>l.length?`<div class="cards">${l.map(noteCard).join('')}</div>`:'<p class="soft">No notes yet.</p>',as=l=>l.length?`<div class="thumbs">${l.map(fileCard).join('')}</div>`:'<p class="soft">No models, pictures or sounds yet.</p>';
-  const W=data.files.filter(f=>waiting(f)&&f.project===openP).length,made=(tripo?`<p><button data-act="p-make" style="padding-left:0">Create a picture, model or sound</button></p>`:'')+(W?`<button class="card" data-act="p-review" style="width:100%;margin-bottom:12px"><b>${W} to review</b><span class="soft">Approve them to add them here.</span></button>`:'');
+  const W=data.files.filter(f=>waiting(f)&&f.project===openP).length,active=data.files.filter(f=>f.state==='making'&&f.project===openP),made=(tripo?`<p><button data-act="p-make" style="padding-left:0">Create a picture, model or sound</button></p>`:'')+(active.length?`<p class="soft">${active.length} asset${active.length===1?'':'s'} currently generating. Live progress is shown in Assets.</p>`:'')+(W?`<button class="card" data-act="p-review" style="width:100%;margin-bottom:12px"><b>${W} to review</b><span class="soft">Approve them to add them here.</span></button>`:'');
   $('p-body').innerHTML=tab==='tasks'?sect(`${open.length} to do, ${done.length} done`,'p-task','New task')+tk([...open,...done]):tab==='notes'?sect('Notes','p-note','New note')+nt(N):tab==='files'?sect('Assets','p-files','Add files')+made+as(A):
     `<div class="next"><span class="soft">${esc(p.status||'No status yet')}</span><p>${p.next?'Next: '+esc(p.next):'No next step set'}</p>${T.length?`<div class="bar"><i style="width:${Math.round(done.length/T.length*100)}%"></i></div><span class="soft">${done.length} of ${T.length} tasks done</span>`:''}${u?`<div class="acts"><a href="${esc(u)}" target="_blank" rel="noopener">Open project link</a></div>`:''}</div>`
     +sect('Tasks','p-task','New task')+(tk(open.slice(0,5))||'<p class="soft">Nothing to do.</p>')+sect('Assets','p-files','Add files')+made+as(A.slice(0,8))+sect('Notes','p-note','New note')+nt(N.slice(0,4));
@@ -324,6 +328,8 @@ function draw(){
   const mp=$('m-proj').value,ms=data.messages.filter(m=>(m.project||'')===mp).sort((a,b)=>a.created-b.created);
   $('log').innerHTML=ms.map(msgBox).join('')||empty('No messages in this thread','Ask Claude for help, or save a message for yourself. Claude can see your tasks, notes and projects, and can add or update tasks and notes.');
   const fp=$('f-proj').value,fk=$('f-kind').value,fs=approved().filter(f=>(!fp||f.project===fp)&&(!fk||f.kind===fk)).sort((a,b)=>b.created-a.created);
+  const active=data.files.filter(f=>f.state==='making').sort((a,b)=>b.created-a.created);$('activity').hidden=!active.length;
+  $('activity').innerHTML=active.length?`<div class="sect" style="margin-top:0"><h2>Live generation (${active.length})</h2><span class="soft">Files appear here as each step finishes.</span></div><div class="cards">${active.map(f=>{const pct=Math.max(0,Math.min(100,Number(f.progress??f.tripo?.pct??0)));return `<div class="card"><b>${esc(f.name)}</b><span class="soft">${esc(pname(f.project)||'No project selected')} · ${esc(KIND[f.kind]||'Asset')}</span><p>${esc(doing(f))}</p><div class="bar"><i style="width:${pct}%"></i></div><span class="soft">${pct?Math.round(pct)+'%':'In progress'}</span></div>`}).join('')}</div>`:'';
   const wait=data.files.filter(waiting).sort((a,b)=>b.created-a.created);$('review').hidden=!wait.length;
   $('review').innerHTML=wait.length?`<h2 class="group" style="margin:0 0 4px">To review (${wait.length})</h2><p class="soft" style="margin-bottom:10px">These are not in a project yet. Open one to approve or reject it.</p>${sets(wait)}<h2 class="group" style="margin-bottom:10px">Approved</h2>`:'';
   for(const a of document.querySelectorAll('nav a[href="#files"]')){let b=a.querySelector('b');if(!b){b=document.createElement('b');a.append(b)}b.textContent=wait.length||'';b.hidden=!wait.length;b.setAttribute('aria-label',wait.length+' to review')}
@@ -509,6 +515,7 @@ async function dropFile(){const f=data.files.find(x=>x.id===cur);if(!f)return;$(
 /* ---------- Tripo: make a model, then bring it into To review ---------- */
 const TR='Tripo3d MCP',HELP='Tripo Helper'; // the connectors' names in the owner's Claude account
 let tripo=null,pc=false;const busy=new Set();
+window.workplaceAI?.onTripoProgress?.(async p=>{if(!p?.id||!store)return;const f=data.files.find(x=>x.id===p.id);if(!f)return;const n={...f,progress:Number(p.progress)||f.progress||0,stageLabel:String(p.message||'Working…'),tripo:{...f.tripo,stage:p.stage}};if(await write(store.set('files',n))){const i=data.files.findIndex(x=>x.id===p.id);if(i>=0)data.files[i]=n;draw()}});
 const TYPES3={p1:['smart_mesh','Nexus-v1.0-20260214',35],v31:['hd','v3.1-20260211',15],v35:['hd','v3.5-20261108',30]};
 async function connectTripo(){tripo=await claude.use('mcp').catch(()=>null);if(!tripo)return;$('totripo').hidden=false;if(location.hash==='#tripo')route();setInterval(tick,8000)}
 const tErr=(e,s)=>e?.code==='selection_required'?`You have two connectors called "${s}". Choose which one this page should use, or remove the one you do not use.`:e?.code==='server_not_connected'||e?.code==='server_not_found'?`The "${e.server||s}" connector is not in your Claude account. Add it with exactly that name, then try again.`:e?.code==='needs_reauth'?`Sign in to "${e.server||s}" again in your Claude connector settings.`:e?.code==='tool_error'?`${s===HELP?'The helper':s===EL?'ElevenLabs':'Tripo'} said: ${String(e.message||'no reason given').slice(0,300)}`:e?.code?`Could not reach ${s} (${e.code}). Try again in a moment.`:e?.message||'Something went wrong.';
@@ -539,7 +546,7 @@ async function step(f){const t=f.tripo;
     if(!t.exTask){const key=t.exKey||uid()+uid();if(!t.exKey)f=await upd(f,{},{exKey:key});const k=taskOf(await T3('export_model',{idempotency_key:key,source_model_id:t.model,format:'glb'}));if(!k.task_id)throw Error('Tripo did not start preparing the file.');return upd(f,{},{exTask:k.task_id})}
     const k=taskOf(await T3('get_model_task',{task_id:t.exTask}));if(END[k.status])return upd(f,{state:'failed',error:'Tripo could not prepare the file. Your plan may have no downloads left this month.'},{exTask:'',exKey:''});
     if(k.status==='success'){if(!k.export_id)return stopAt(f,'Tripo prepared the file but gave no download.');return upd(f,{},{export:k.export_id,stage:'fetch'})}return}
-  if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:'pending',size:files[0].blob.size,error:''},{});toast(n.name+' is ready to review')}}
+  if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:f.project?'':'pending',size:files[0].blob.size,error:'',progress:100,stageLabel:'Saved in project Assets.'},{});toast(f.project?n.name+' was added to '+pname(f.project):n.name+' is ready to review')}}
 async function tick(){if(!tripo||!store||document.hidden&&!pc)return;
   for(const f of data.files)if(f.state==='making'&&f.el&&!f.el.flow&&!busy.has(f.id)&&Date.now()-f.created>180000)store.set('files',{...f,state:'failed',error:'The app closed before ElevenLabs answered. Check your ElevenLabs account before creating it again.'}).catch(()=>{});
   for(const f of data.files.filter(f=>f.state==='making'&&!busy.has(f.id)&&(f.tripo||f.el?.flow))){busy.add(f.id);
@@ -565,12 +572,13 @@ async function make3(src,type,project){ // a chosen picture becomes a Tripo task
   if(window.workplaceAI?.desktop&&window.workplaceAI.tripoCharacter){
     busy.add(f.id);await store.set('files',f);
     try{
-      const result=await window.workplaceAI.tripoCharacter({image:btoa(bin),mime:'image/jpeg',name:f.name});
+      const result=await window.workplaceAI.tripoCharacter({id:f.id,image:btoa(bin),mime:'image/jpeg',name:f.name});
       const raw=atob(result.data),out=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)out[n]=raw.charCodeAt(n);
       const blob=new Blob([out],{type:'model/gltf-binary'}),name=f.name.replace(/\\.glb$/i,'')+'.glb';
       if(!await keepFiles(f.id,[{name,blob}]))throw Error('The animated model could not be saved on this device.');
-      await store.set('files',{...f,name,kind:'model',state:'pending',size:blob.size,error:'',tripo:{stage:'complete',animation:result.animation,rig:result.rig,spec:result.spec}});
-      toast(name+' is ready to review with its walk animation');return true;
+      const saved={...f,name,kind:'model',size:blob.size,error:'',progress:100,stageLabel:'Added to project Assets.',tripo:{stage:'complete',animation:result.animation,rig:result.rig,spec:result.spec}};if(project)delete saved.state;else saved.state='pending';
+      await store.set('files',saved);const ix=data.files.findIndex(x=>x.id===f.id);if(ix>=0)data.files[ix]=saved;draw();
+      toast(project?name+' was added to '+pname(project):name+' is ready to review');return true;
     }catch(e){await stopAt(f,e.message||'Tripo character generation failed.').catch(()=>{});throw e}
     finally{busy.delete(f.id)}
   }
@@ -601,7 +609,7 @@ async function elStart(f){const n={...f,state:'making',error:'',el:{stage:'start
       const raw=atob(r.data),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
       const blob=new Blob([bytes],{type:r.contentType||'audio/mpeg'}),name=(f.name||'Voice line').replace(/\.[^/.]+$/,'')+'.mp3';
       if(!await keepFiles(f.id,[{name,blob}]))throw Error('The generated audio could not be saved on this device.');
-      await store.set('files',{...n,state:'pending',size:blob.size,error:'',el:{provider:'elevenlabs',model:'eleven_v3',voice:f.req.voice}});
+      await store.set('files',{...n,state:f.project?'':'pending',size:blob.size,error:'',el:{provider:'elevenlabs',model:'eleven_v3',voice:f.req.voice}});
       toast(name+' is ready to review');return;
     }
     await store.set('files',n);const[t,a]=elArgs(f.req),r=await say3(EL,t,a),ids=r?.session_ids||(r?.session_id?[r.session_id]:[]);
@@ -617,7 +625,7 @@ async function elStep(f){const r=await elRun(f);if(!r.all_completed&&!r.has_fail
   if(!media.length){await store.set('files',{...f,state:'failed',error:'ElevenLabs could not make this. Try describing it in another way.',el:{...f.el,flow:''}});return}
   if(f.el.stage!=='fetch')await store.set('files',f={...f,el:{...f.el,stage:'fetch'}});
   for(const[i,m]of media.entries()){const id=f.id+'-'+(i+1);if(data.files.some(x=>x.id===id))continue;const name=f.name+(media.length>1?' '+(i+1):''),file=await elGet(m,name);
-    const d={id,name,kind:f.kind,size:file.blob.size,created:Date.now(),project:f.project,state:'pending',batch:f.id,req:f.req,el:{flow:f.el.flow,sessions:f.el.sessions,gen:m.generation_id}};if(m.duration_secs)d.secs=m.duration_secs;
+    const d={id,name,kind:f.kind,size:file.blob.size,created:Date.now(),project:f.project,state:f.project?'':'pending',batch:f.id,req:f.req,el:{flow:f.el.flow,sessions:f.el.sessions,gen:m.generation_id}};if(m.duration_secs)d.secs=m.duration_secs;
     if(f.kind!=='audio'){Object.assign(d,await thumbOf(file.blob));if(assets)d.blob=(await assets.upload(file.blob)).id}
     if(!d.blob)await keepFiles(id,[file]);else mem[id]=[file];await store.set('files',d)}
   await store.del('files',f.id);toast(media.length>1?`${media.length} choices are ready`:f.name+' is ready to review')}
