@@ -6,8 +6,8 @@ const SERVICES = {
   tripo: { name: 'Tripo', url: 'https://msapi.tripo3d.ai/mcp', scope: 'asset:read asset:download asset:upload asset:create task:read offline_access',
     tools: ['tripo_text_to_model', 'tripo_image_to_model', 'tripo_create_image_upload_grant', 'tripo_get_model_task', 'tripo_get_model_task_progress', 'tripo_get_model_task_by_idempotency_key', 'tripo_export_model', 'tripo_get_model_export', 'tripo_list_model_assets'] },
   huggingface: { name: 'Hugging Face', url: 'https://huggingface.co/mcp?login', scope: 'openid profile read-mcp', tools: ['dynamic_space'], spaces: ['mcp-tools/Qwen-Image-Fast'] },
-  // ElevenLabs has no automatic app registration: it needs a public web address that describes this app (clientId).
-  elevenlabs: { name: 'ElevenLabs', url: 'https://api.elevenlabs.io/v1/mcp', scope: 'flows image_video_generation text_to_speech voice_generation user_read', clientId: '',
+  // ElevenLabs has no automatic app registration: the public page in clientId describes this app and lists the ports it may answer on.
+  elevenlabs: { name: 'ElevenLabs', url: 'https://api.elevenlabs.io/v1/mcp', scope: 'flows image_video_generation text_to_speech voice_generation user_read', clientId: 'https://lamelodev-my-workplace.static.hf.space/oauth-client.json', ports: [47821, 47822, 47823],
     tools: ['account_get_usage', 'creative_generate_image', 'creative_generate_speech', 'creative_generate_in_flow', 'creative_get_flow_run_status', 'creative_list_voices'] },
 };
 const fail = (code, message) => Object.assign(Error(message), { code });
@@ -39,7 +39,8 @@ module.exports = function ({ file, safeStorage, openExternal, version, fetch: ge
     const s = services[id]; if (!s) throw fail('bad_request', 'Unknown service.');
     pending?.(fail('cancelled', 'Another sign-in was started.'));
     const { resource, as } = await discover(s), state = b64(crypto.randomBytes(24)), verifier = b64(crypto.randomBytes(48));
-    const srv = http.createServer(); await new Promise((ok, no) => srv.once('error', no).listen(0, '127.0.0.1', ok));
+    const srv = http.createServer(), listen = port => new Promise((ok, no) => srv.once('error', no).listen(port, '127.0.0.1', () => { srv.off('error', no); ok() }));
+    for (const port of s.ports || [0]) try { await listen(port); break } catch (e) { if (port === (s.ports || [0]).at(-1)) throw fail('upstream_error', 'The sign-in could not start. Restart the PC and try again.') }
     const redirect = `http://127.0.0.1:${srv.address().port}/callback`;
     try {
       let client;
@@ -105,7 +106,7 @@ module.exports = function ({ file, safeStorage, openExternal, version, fetch: ge
       return { payload, text: text.join('\n'), images: (r.content || []).filter(c => c.type === 'image').map(c => ({ type: c.mimeType, data: c.data })) };
     }
   }
-  const status = () => Object.entries(services).map(([id, s]) => ({ id, name: s.name, connected: !!saved[id], ready: id !== 'elevenlabs' || !!s.clientId }));
+  const status = () => Object.entries(services).map(([id, s]) => ({ id, name: s.name, connected: !!saved[id], ready: true }));
   const disconnect = id => { delete saved[id]; delete sessions[id]; save(); return status() };
   return { connect, disconnect, call, status };
 };

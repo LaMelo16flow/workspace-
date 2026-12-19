@@ -20,6 +20,10 @@ The app is `index.html` plus `src/viewer3d.js` (3D preview) and `vendor/three-bu
 
 To rebuild the 3D library: copy `vendor/entry.js` and `vendor/build.js` to a folder, run `npm i three@0.172.0 esbuild@0.21.5`, then `node build.js three-bundle.js`.
 
+## Website
+
+Public at https://lamelodev-my-workplace.static.hf.space, a Hugging Face Space made with `website/build.js`. It opens empty for everyone, and what you add stays in your own browser. It does not update by itself after a change here.
+
 ## Windows app
 
 Open the artifact in the Claude desktop app and press **Install on this PC** (or **Install as app** in the artifact's menu). It gets its own window and icon, and keeps the same data and connectors.
@@ -40,7 +44,7 @@ The app connects to the AI services itself; no connector or helper is needed. Pr
 
 - **Hugging Face** draws the pictures to choose from
 - **Tripo** turns the chosen picture into 3D
-- **ElevenLabs** (sounds) is not available yet: it needs a public web address that describes this app, set as `clientId` in `desktop/services.js`
+- **ElevenLabs** makes sounds, music and voice lines, and pictures when Hugging Face is not connected. Its sign-in reads `website/oauth-client.json` from the public website, so that page must stay online
 
 Sign-ins are kept encrypted on that PC and renew by themselves. No key or password is in this repository. The website cannot sign in to these services.
 
