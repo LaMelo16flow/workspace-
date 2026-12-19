@@ -15,7 +15,7 @@ ipcMain.handle('provider:request',async(_,p,endpoint,options={})=>{
  if(typeof endpoint!=='string'||!endpoint.startsWith('/')||endpoint.startsWith('//')||endpoint.includes('..'))throw new Error('Invalid provider endpoint.');
  const key=getKey(p);if(!key)throw new Error('Add your '+p+' API key in Settings.');
  const headers={Accept:'application/json',...(options.headers||{})};
- if(p==='anthropic'){headers['x-api-key']=key;headers['anthropic-version']='2023-06-01';headers['content-type']='application/json'}
+ if(p==='anthropic'){headers['x-api-key']=key;headers['anthropic-version']='2026-10-21';headers['content-type']='application/json'}
  if(p==='elevenlabs')headers['xi-api-key']=key;
  if(p==='tripo')headers.Authorization='Bearer '+key;
  const response=await net.fetch(hosts[p]+endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined});
