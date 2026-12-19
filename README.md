@@ -12,7 +12,7 @@ Two main areas: **Chats** (a general chat plus one per project) and **Workspace*
 - **Create:** ElevenLabs makes picture choices and sounds (effects, music, voice lines); the picture you choose becomes a 3D model in Tripo. Nothing is spent without a tap that shows the cost
 - **To review:** everything new waits there until it is approved for a project
 - **Claude:** can suggest pictures and sounds (they wait for a tap), answers in Chats, add and update tasks and notes, and review a picture or model view (only in the Claude artifact)
-- **Agent:** give Claude a job for any project from Chats. It opens a Claude chat that does the work on GitHub and writes the result back here (only in the Claude artifact)
+- **Agent:** give Claude a job for any project from Chats. It works in the background on GitHub and writes the result back here (only in the Claude artifact)
 - **Search** across everything, **undo** after deleting, and **backup / restore** as text
 
 ## Run it

@@ -1,6 +1,6 @@
 # Jobs from My workplace
 
-For Claude, when a message says "Do this job from My workplace". The owner wrote the job in the app and is in this chat.
+For Claude, when a message says "Do this job from My workplace", or when the owner's background task "My workplace agent" starts you with a message id. In the first case the owner is in the chat. In the second nobody is: you cannot wait for an answer there.
 
 ## Report in the app
 
@@ -9,7 +9,7 @@ The message gives the app's id (App) and the job's id (Message). The job is the 
 1. First read the job. If its `job.state` is already `done`, ask before doing it again. Then write `{"job":{"state":"working","step":"a few plain words","updated":<milliseconds>}}`.
 2. Always end with one of these, even when something goes wrong:
    - `done`: `result` says what changed, what was tested and what was not
-   - `question`: `result` is the question. Ask it in the chat too, and continue there after the answer
+   - `question`: `result` is the question. In a chat, ask it there too and continue after the answer. In the background task, stop: the owner answers with a new job in the same chat of the app
    - `failed`: `result` says what stopped you and what the owner can do
 
 `result` is short plain text without Markdown, in the owner's language. Put up to 4 https addresses in `links`: `[{"label":"","url":""}]`.
