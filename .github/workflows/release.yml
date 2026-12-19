@@ -3,7 +3,7 @@ name: Release
 # page, once for each version number in desktop/package.json.
 on:
   push:
-    branches: [main, workplace-app]
+    branches: [main, workplace-app, feature/standalone-ai-connections]
     paths: ['index.html', 'src/**', 'vendor/**', 'desktop/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
