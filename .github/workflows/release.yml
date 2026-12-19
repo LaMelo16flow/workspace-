@@ -1,0 +1,35 @@
+name: Release
+# Makes the Windows app and the website package, and puts both on the Releases page.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the Windows app
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Pack the website
+        shell: pwsh
+        run: Compress-Archive -Path desktop/app/* -DestinationPath My-workplace-Website.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-workplace
+          path: |
+            desktop/dist/My-workplace-*.exe
+            My-workplace-Website.zip
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" desktop/dist/My-workplace-*.exe My-workplace-Website.zip --title "My workplace $GITHUB_REF_NAME" --notes "Windows - Setup installs it, Portable runs without installing. Website - unzip and put the files on any web host."

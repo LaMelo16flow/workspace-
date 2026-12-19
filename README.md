@@ -24,6 +24,16 @@ To rebuild the 3D library: copy `vendor/entry.js` and `vendor/build.js` to a fol
 
 Open the artifact in the Claude desktop app and press **Install on this PC** (or **Install as app** in the artifact's menu). It gets its own window and icon, and keeps the same data and connectors.
 
+## Releases: Windows and website
+
+`.github/workflows/release.yml` builds both on GitHub, with no PC needed. Push a tag such as `v1.0.1`, and the Releases page gets:
+
+- `My-workplace-Setup.exe`: installs the Windows app
+- `My-workplace-Portable.exe`: runs without installing
+- `My-workplace-Website.zip`: the website, ready for any web host
+
+These versions work without a Claude account, so they have no Claude chat, Tripo or ElevenLabs. Each keeps its data on its own computer or browser; use **Backup** to move it.
+
 ## Where the data is saved
 
 - **Published as a Claude artifact:** in the artifact's own online database, so it is the same on every device.
