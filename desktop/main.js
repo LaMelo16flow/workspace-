@@ -37,10 +37,11 @@ async function tripoJson(key, endpoint, method='GET', body) {
   if(!r.ok||j.code!==undefined&&j.code!==0)throw Error(j.message||j.error?.message||j.data?.message||'Tripo request failed ('+r.status+').');
   return j.data||j;
 }
-async function tripoPoll(key,taskId){
+async function tripoPoll(key,taskId,onProgress){
   for(let i=0;i<300;i++){
     const d=await tripoJson(key,'/tasks/'+encodeURIComponent(taskId));
-    if(d.status==='success')return d;
+    const pct=Number(d.progress??d.percentage??d.progress_percentage);if(Number.isFinite(pct))onProgress?.(pct);
+    if(d.status==='success'){onProgress?.(100);return d;}
     if(['failed','cancelled','banned','expired'].includes(d.status))throw Error('Tripo task '+d.status+': '+(d.message||d.error?.message||'No further details.'));
     await new Promise(r=>setTimeout(r,2000));
   }
@@ -57,7 +58,9 @@ async function tripoDownload(url){
   if(bytes.subarray(0,4).toString()!=='glTF')throw Error('Tripo did not return a binary GLB model.');
   return bytes.toString('base64');
 }
-ipcMain.handle('tripo:character',async(_,payload={})=>{
+ipcMain.handle('tripo:character',async(event,payload={})=>{
+  const report=(stage,progress,message)=>event.sender.send('tripo:progress',{id:String(payload.id||''),stage,progress,message});
+  report('upload',3,'Uploading reference image to Tripo…');
   const key=getKey('tripo');if(!key)throw Error('Add your Tripo API key in AI Settings first.');
   const image=String(payload.image||'');
   if(!image||image.length>28*1024*1024)throw Error('Choose a JPEG or PNG image under 20 MB.');
@@ -69,24 +72,29 @@ ipcMain.handle('tripo:character',async(_,payload={})=>{
   const upload=await fetch('https://openapi.tripo3d.ai/v3/files',{method:'POST',headers:{Authorization:'Bearer '+key},body:form,signal:AbortSignal.timeout(60000)});
   const uploadRaw=await upload.text();let uploaded;try{uploaded=JSON.parse(uploadRaw)}catch{throw Error('Tripo file upload returned an unreadable response.')}
   if(!upload.ok||uploaded.code!==0||!uploaded.data?.file_token)throw Error(uploaded.message||uploaded.data?.message||'Tripo image upload failed.');
-  const input=uploaded.data.file_token;
+  const input=uploaded.data.file_token;report('model',10,'Generating the 3D character…');
   const generated=await tripoJson(key,'/generation/image-to-model','POST',{input,model:'P2-20260801',face_limit:5000,texture:true});
   if(!generated.task_id)throw Error('Tripo did not return a model-generation task ID.');
-  await tripoPoll(key,generated.task_id);
+  await tripoPoll(key,generated.task_id,p=>report('model',10+Math.round(p*.35),'Generating the 3D character… '+Math.round(p)+'%'));
+  report('rig-check',48,'Checking whether the character can be rigged…');
   const checkStart=await tripoJson(key,'/animations/rig-check','POST',{input:generated.task_id});
   if(!checkStart.task_id)throw Error('Tripo did not return a rig-check task ID.');
-  const check=(await tripoPoll(key,checkStart.task_id)).output||{};
+  const check=(await tripoPoll(key,checkStart.task_id,p=>report('rig-check',48+Math.round(p*.07),'Checking character rig…'))).output||{};
   if(!check.riggable)throw Error('Tripo says this model cannot be rigged. Try a clear, front-facing character image.');
   if(check.rig_type!=='biped')throw Error('This workflow requires a biped character; Tripo detected '+String(check.rig_type||'an unknown rig type')+'.');
+  report('rig',56,'Building the Mixamo-compatible skeleton…');
   const rigStart=await tripoJson(key,'/animations/rig','POST',{input:generated.task_id,model:'v3.0-20260909',rig_type:'biped',spec:'mixamo'});
   if(!rigStart.task_id)throw Error('Tripo did not return a rig task ID.');
-  await tripoPoll(key,rigStart.task_id);
+  await tripoPoll(key,rigStart.task_id,p=>report('rig',56+Math.round(p*.17),'Rigging character… '+Math.round(p)+'%'));
+  report('animation',74,'Applying the walk animation…');
   const animStart=await tripoJson(key,'/animations/retarget','POST',{input:rigStart.task_id,animation:'preset:walk'});
   if(!animStart.task_id)throw Error('Tripo did not return an animation task ID.');
-  const animated=await tripoPoll(key,animStart.task_id);
+  const animated=await tripoPoll(key,animStart.task_id,p=>report('animation',74+Math.round(p*.18),'Retargeting walk animation… '+Math.round(p)+'%'));
   const modelUrl=animated.output?.model_url;
   if(!modelUrl)throw Error('Tripo completed the animation but returned no model download URL.');
-  return {name:String(payload.name||'Animated character').slice(0,120),animation:'walk',rig:'biped',spec:'mixamo',data:await tripoDownload(modelUrl)};
+  report('download',94,'Saving the animated model into this project…');
+  const data=await tripoDownload(modelUrl);report('complete',100,'Character ready in project Assets.');
+  return {name:String(payload.name||'Animated character').slice(0,120),animation:'walk',rig:'biped',spec:'mixamo',data};
 });
 
 // A fixed address of its own keeps saved data in the same place after every update.
