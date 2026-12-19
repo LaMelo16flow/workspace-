@@ -26,7 +26,7 @@
     let text='',round=0;
     while(round++<8){
       if(options.signal?.aborted)throw Object.assign(new Error('Cancelled'),{code:'cancelled'});
-      const body={model:'claude-sonnet-4-20250514',max_tokens:1800,messages:history,...(system?{system}:{}),...(toolDefs.length?{tools:toolDefs}:{})};
+      const body={model:'claude-sonnet-5-5',max_tokens:1800,messages:history,...(system?{system}:{}),...(toolDefs.length?{tools:toolDefs}:{})};
       const r=await bridge.request('anthropic','/v1/messages',{method:'POST',body});
       if(!r.ok)throw new Error(r.error||'Anthropic request failed ('+r.status+').');
       const blocks=r.data.content||[];
@@ -53,7 +53,7 @@
   window.workplaceProviderTest=async provider=>{
     if(provider==='anthropic')return bridge.request('anthropic','/v1/messages',{method:'POST',body:{model:'claude-sonnet-4-20250514',max_tokens:16,messages:[{role:'user',content:'Reply OK.'}]}});
     if(provider==='elevenlabs')return bridge.request('elevenlabs','/v1/user',{method:'GET'});
-    if(provider==='tripo')return bridge.request('tripo','/v2/openapi/user/balance',{method:'GET'});
+    if(provider==='tripo')return bridge.request('tripo','/v3/account/balance',{method:'GET'});
   };
   document.addEventListener('DOMContentLoaded',()=>{
     const b=$('settings');if(b)b.addEventListener('click',()=>window.workplaceAISettings.open());
