@@ -15,11 +15,12 @@
   };
   const toBase64 = blob => new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(blob)});
   async function anthropic(messages, options={}) {
-    const system=messages[0]?.role==='user' && messages[0]?.content?.startsWith('You are') ? messages[0].content : undefined;
-    const history=messages.slice(system?1:0).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}));
+    const single=typeof messages==='string';
+    const system=!single&&messages[0]?.role==='user'&&messages[0]?.content?.startsWith('You are')?messages[0].content:undefined;
+    const history=single?[{role:'user',content:messages}]:messages.slice(system?1:0).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}));
     if(options.images?.length){
       const b=await toBase64(options.images[0]);
-      history.push({role:'user',content:[{type:'image',source:{type:'base64',media_type:options.images[0].type||'image/png',data:b}},{type:'text',text:typeof messages==='string'?messages:'Review the supplied image.'}]});
+      history.push({role:'user',content:[{type:'image',source:{type:'base64',media_type:options.images[0].type||'image/png',data:b}},{type:'text',text:single?messages:'Review the supplied image.'}]});
     }
     const toolDefs=(options.tools||[]).map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}));
     let text='',round=0;
