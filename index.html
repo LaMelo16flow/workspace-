@@ -32,6 +32,7 @@ header strong{font-size:17px;white-space:nowrap}header input{flex:1;max-width:42
 <header>
   <strong>My workplace</strong>
   <input id="search" type="search" placeholder="Search" aria-label="Search everything">
+  <button id="install" type="button" class="main" hidden>Install on this PC</button>
   <button id="backup" type="button">Backup</button>
 </header>
 
@@ -496,7 +497,7 @@ async function dropFile(){const f=data.files.find(x=>x.id===cur);if(!f)return;$(
 
 /* ---------- Tripo: make a model, then bring it into To review ---------- */
 const TR='Tripo3d MCP',HELP='Tripo Helper'; // the connectors' names in the owner's Claude account
-let tripo=null;const busy=new Set();
+let tripo=null,pc=false;const busy=new Set();
 const TYPES3={p1:['smart_mesh','Nexus-v1.0-20260214',35],v31:['hd','v3.1-20260211',15],v35:['hd','v3.5-20261108',30]};
 async function connectTripo(){tripo=await claude.use('mcp').catch(()=>null);if(!tripo)return;$('totripo').hidden=false;if(location.hash==='#tripo')route();setInterval(tick,8000)}
 const tErr=(e,s)=>e?.code==='selection_required'?`You have two connectors called "${s}". Choose which one this page should use, or remove the one you do not use.`:e?.code==='server_not_connected'||e?.code==='server_not_found'?`The "${e.server||s}" connector is not in your Claude account. Add it with exactly that name, then try again.`:e?.code==='needs_reauth'?`Sign in to "${e.server||s}" again in your Claude connector settings.`:e?.code==='tool_error'?`${s===HELP?'The helper':s===EL?'ElevenLabs':'Tripo'} said: ${String(e.message||'no reason given').slice(0,300)}`:e?.code?`Could not reach ${s} (${e.code}). Try again in a moment.`:e?.message||'Something went wrong.';
@@ -528,7 +529,7 @@ async function step(f){const t=f.tripo;
     const k=taskOf(await T3('get_model_task',{task_id:t.exTask}));if(END[k.status])return upd(f,{state:'failed',error:'Tripo could not prepare the file. Your plan may have no downloads left this month.'},{exTask:'',exKey:''});
     if(k.status==='success'){if(!k.export_id)return stopAt(f,'Tripo prepared the file but gave no download.');return upd(f,{},{export:k.export_id,stage:'fetch'})}return}
   if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:'pending',size:files[0].blob.size,error:''},{});toast(n.name+' is ready to review')}}
-async function tick(){if(!tripo||!store||document.hidden)return;
+async function tick(){if(!tripo||!store||document.hidden&&!pc)return;
   for(const f of data.files)if(f.state==='making'&&f.el&&!f.el.flow&&!busy.has(f.id)&&Date.now()-f.created>180000)store.set('files',{...f,state:'failed',error:'The app closed before ElevenLabs answered. Check your ElevenLabs account before creating it again.'}).catch(()=>{});
   for(const f of data.files.filter(f=>f.state==='making'&&!busy.has(f.id)&&(f.tripo||f.el?.flow))){busy.add(f.id);
     try{await(f.el?elStep(f):step(f))}catch(e){console.error(e);if(!['rate_limited','upstream_error','server_unavailable'].includes(e.code))await stopAt(f,e.message).catch(()=>{})}
@@ -698,6 +699,15 @@ $('f-bk').addEventListener('submit',async e=>{e.preventDefault();let d;try{d=JSO
   if(n<jobs.length)return err('b-err',`Restored ${n} of ${jobs.length} items, then saving failed. Press Restore to try again.`);
   $('b-text').value='';$('bk').close();toast(`Restored ${n} items`)});
 
+/* ---------- Windows or Mac app (installed from the Claude desktop app) ---------- */
+function appIcon(){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=256;x.fillStyle='#ffe600';x.beginPath();x.roundRect(12,12,232,232,48);x.fill();
+  x.fillStyle='#111';x.beginPath();x.moveTo(56,78);x.lineTo(108,78);x.lineTo(126,100);x.lineTo(200,100);x.lineTo(200,186);x.lineTo(56,186);x.closePath();x.fill();
+  x.strokeStyle='#ffe600';x.lineWidth=14;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(98,146);x.lineTo(120,166);x.lineTo(160,124);x.stroke();return c.toDataURL('image/png')}
+async function connectPC(){const d=await claude.use('desktop').catch(()=>null);if(!d)return;
+  if(d.window){pc=true;d.app.dock.setIcon(appIcon()).catch(console.error);d.window.setOptions({width:1200,height:800,minWidth:380,minHeight:520}).catch(console.error)}
+  const b=$('install'),show=t=>{const open=t==='installed'&&d.install.open&&!pc;b.hidden=!(t==='available'||open);b.textContent=open?'Open the app':'Install on this PC';b.onclick=()=>d.install[open?'open':'request']().then(r=>{if(r==='installed'||r==='unavailable')show(r);else if(r==='failed')toast('That did not work. Try again.')}).catch(e=>{console.error(e);toast('That did not work. Try again.')})};
+  show(await d.install?.state().catch(()=>'unavailable'))}
+
 /* ---------- start ---------- */
 function useLocal(why){store=localStore();$('state').textContent=store.ok?why:'This browser is blocking storage, so nothing you add here will be kept.';$('state').hidden=!$('state').textContent;draw()}
 async function start(s){
@@ -705,7 +715,7 @@ async function start(s){
   route();if(st.tab){tab=st.tab;draw()}if(st.q){$('search').value=st.q;draw()}
   if(!window.claude?.use){useLocal('');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
   const slow=setTimeout(()=>{$('state').textContent='Still connecting. Check your internet, or close and reopen the page.'},10000);
-  connectAI();connectTripo();claude.use('assets').catch(()=>null).then(a=>assets=a);
+  connectAI();connectTripo();connectPC();claude.use('assets').catch(()=>null).then(a=>assets=a);
   db=await claude.use('db').catch(()=>null);
   if(!db){clearTimeout(slow);return useLocal('Online saving is not available here, so this copy is saved in this browser only. Sign in to claude.ai to see your saved work.')}
   const seen=new Set();

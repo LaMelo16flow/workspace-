@@ -20,6 +20,10 @@ The app is `index.html` plus `src/viewer3d.js` (3D preview) and `vendor/three-bu
 
 To rebuild the 3D library: copy `vendor/entry.js` and `vendor/build.js` to a folder, run `npm i three@0.172.0 esbuild@0.21.5`, then `node build.js three-bundle.js`.
 
+## Windows app
+
+Open the artifact in the Claude desktop app and press **Install on this PC** (or **Install as app** in the artifact's menu). It gets its own window and icon, and keeps the same data and connectors.
+
 ## Where the data is saved
 
 - **Published as a Claude artifact:** in the artifact's own online database, so it is the same on every device.
