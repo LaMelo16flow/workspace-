@@ -581,11 +581,23 @@ const elCost=r=>Math.ceil(r.what==='image'?r.count*PIXC[r.quality]:r.what==='sfx
 const LOOK={object:'One single object, whole object inside the frame, three-quarter front view, plain light grey background, soft even lighting, no text. Game asset concept.',character:'One single character, full body inside the frame, front view, standing in an A-pose with arms away from the body, plain light grey background, soft even lighting, no text. Game character concept.',texture:'Seamless tileable texture seen straight from above, flat even lighting, no shadows at the edges, no objects, no text.',art:'Game concept art, no text.'};
 const elArgs=r=>r.what==='image'?['creative_generate_image',{prompt:r.text+'. '+LOOK[r.purpose],model_id:'gpt-image-2.5-sunburst',generations_count:r.count,model_parameters:{aspect_ratio:'1:1',quality:r.quality,resolution:'1K'}}]:r.what==='tts'?['creative_generate_speech',{prompt:r.text,model_id:'eleven_v4',voice_id:r.voice,generations_count:1}]:['creative_generate_in_flow',{prompt:r.text,node_type:r.what,model_id:r.what==='sfx'?'eleven_text_to_sound_v3':'eleven_music_v2_5',generations_count:1,model_parameters:r.what==='sfx'?{duration_seconds:r.secs,loop:!!r.loop}:{duration_seconds:r.secs,instrumental:true}}];
 async function elStart(f){const n={...f,state:'making',error:'',el:{stage:'start'}};busy.add(f.id);
-  try{await store.set('files',n);const[t,a]=elArgs(f.req),r=await say3(EL,t,a),ids=r?.session_ids||(r?.session_id?[r.session_id]:[]);
+  try{
+    if(f.req?.what==='tts'&&window.workplaceAI?.desktop){
+      const path='/v1/text-to-speech/'+encodeURIComponent(f.req.voice)+'?output_format=mp3_44100_128';
+      const r=await window.workplaceAI.request('elevenlabs',path,{method:'POST',body:{text:f.req.text,model_id:'eleven_v3'},responseType:'base64'});
+      if(!r.ok)throw Error(r.error||'ElevenLabs speech generation failed.');
+      const raw=atob(r.data),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const blob=new Blob([bytes],{type:r.contentType||'audio/mpeg'}),name=(f.name||'Voice line').replace(/\\.[^/.]+$/,'')+'.mp3';
+      if(!await keepFiles(f.id,[{name,blob}]))throw Error('The generated audio could not be saved on this device.');
+      await store.set('files',{...n,state:'pending',size:blob.size,error:'',el:{provider:'elevenlabs',model:'eleven_v3',voice:f.req.voice}});
+      toast(name+' is ready to review');return;
+    }
+    await store.set('files',n);const[t,a]=elArgs(f.req),r=await say3(EL,t,a),ids=r?.session_ids||(r?.session_id?[r.session_id]:[]);
     if(!r?.flow_id||!ids.length)throw Error('ElevenLabs did not confirm this. Check your ElevenLabs account before creating it again.');
-    await store.set('files',{...n,el:{stage:'wait',flow:r.flow_id,sessions:ids}})}
-  catch(e){console.error(e);await store.set('files',{...n,state:'failed',error:SURE.includes(e.code)?e.message:e.kind==='tool'?'ElevenLabs may or may not have started. Check your ElevenLabs account before creating it again.':e.message}).catch(()=>{})}
-  busy.delete(f.id)}
+    await store.set('files',{...n,el:{stage:'wait',flow:r.flow_id,sessions:ids}})
+  }catch(e){console.error(e);await store.set('files',{...n,state:'failed',error:SURE.includes(e.code)?e.message:e.kind==='tool'?'ElevenLabs may or may not have started. Check your ElevenLabs account before creating it again.':e.message}).catch(()=>{})}
+  finally{busy.delete(f.id)}
+}
 const elRun=f=>say3(EL,'creative_get_flow_run_status',{flow_id:f.el.flow,session_ids:f.el.sessions});
 async function elGet(m,name){const u=m.master_url||m.url,ext=(new URL(u).pathname.match(/\.(\w{2,4})$/)||[,m.kind==='audio'?'mp3':'png'])[1].toLowerCase();return{name:name+'.'+ext,blob:new Blob([await getUrl(u)],{type:TYPES[ext]||(m.kind==='audio'?'audio/mpeg':'image/png')})}}
 async function elFile(f){const r=await elRun(f),m=(r.media||[]).find(m=>m.generation_id===f.el.gen);if(!m)throw Error('ElevenLabs no longer has this file.');return elGet(m,f.name.replace(/\.\w+$/,''))}
@@ -606,7 +618,13 @@ function mkShow(){const r=mkReq(),a=mk==='audio';for(const b of document.querySe
   $('mk-label').textContent=r.what==='tts'?'What the voice says':'Describe it';$('mk-text').placeholder={image:'For example: a rusty metal crate with yellow warning stripes',sfx:'For example: heavy wooden door creaking open, close, indoors',music:'For example: slow, tense, dark strings and low drums',tts:'For example: [whispering] Stay close. The night is not empty.'}[r.what];
   $('mk-text').maxLength=r.what==='sfx'?450:2000;$('mk-cost').textContent=r.what==='tts'&&!r.text?'About 1 ElevenLabs credit for every 2 letters.':`About ${elCost(mkReq())} ElevenLabs credits.`;mkSure(false);if(r.what==='tts'&&a&&!voices)loadVoices()}
 function mkSure(v){$('mk-sure').hidden=!v;$('mk-go').hidden=v;if(v)$('mk-sure').scrollIntoView({block:'center'})}
-async function loadVoices(){if(!tripo||voices)return;voices=1;try{const r=await say3(EL,'creative_list_voices',{use_cases:['characters_animation'],page_size:50});$('mk-voice').innerHTML=(r.voices||[]).map(v=>`<option value="${esc(v.voice_id)}">${esc(v.name)}${v.labels?.language?' ('+esc(v.labels.language)+')':''}</option>`).join('')||'<option value="">No voices found</option>'}catch(e){voices=0;$('mk-voice').innerHTML='<option value="">Could not load voices</option>';err('mk-err',e.message)}}
+async function loadVoices(){if(voices)return;voices=1;try{
+  let list=[];
+  if(window.workplaceAI?.desktop){const r=await window.workplaceAI.request('elevenlabs','/v1/voices',{method:'GET'});if(!r.ok)throw Error(r.error||'Could not load ElevenLabs voices.');list=r.data?.voices||[]}
+  else {if(!tripo)throw Error('Connect ElevenLabs first.');const r=await say3(EL,'creative_list_voices',{use_cases:['characters_animation'],page_size:50});list=r.voices||[]}
+  $('mk-voice').innerHTML=list.map(v=>`<option value="${esc(v.voice_id)}">${esc(v.name)}${v.labels?.language?' ('+esc(v.labels.language)+')':''}</option>`).join('')||'<option value="">No voices found</option>';
+  if(!list.length)voices=0;
+}catch(e){voices=0;$('mk-voice').innerHTML='<option value="">Could not load voices</option>';err('mk-err',e.message)}}
 document.getElementById('mk-tabs').addEventListener('click',e=>{const t=e.target.closest('[data-mk]')?.dataset.mk;if(t){mk=t;$('mk-err').hidden=true;mkShow()}});
 $('mk-sound').addEventListener('change',()=>{$('mk-secs').value=$('mk-sound').value==='sfx'?'5':'30'});
 for(const i of['mk-purpose','mk-sound','mk-count','mk-quality','mk-secs','mk-loop','mk-voice'])$(i).addEventListener('change',mkShow);$('mk-text').addEventListener('input',mkShow);$('mk-no').onclick=()=>mkSure(false);mkShow();
