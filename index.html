@@ -34,7 +34,17 @@ header strong{font-size:17px;white-space:nowrap}header input{flex:1;max-width:42
   <input id="search" type="search" placeholder="Search" aria-label="Search everything">
   <button id="install" type="button" class="main" hidden>Install on this PC</button>
   <button id="backup" type="button">Backup</button>
+  <button id="settings" type="button" aria-label="AI provider settings">AI Settings</button>
 </header>
+<dialog id="ai-settings" aria-labelledby="ai-settings-title">
+  <h2 id="ai-settings-title">AI provider connections</h2>
+  <p class="soft">API keys are encrypted with Windows secure storage on the installed app. Never share your keys or commit them to GitHub.</p>
+  <div class="next"><h3>Anthropic / Claude</h3><p id="status-anthropic" class="soft">Not configured</p><label>API key<input id="key-anthropic" type="password" autocomplete="off" placeholder="sk-ant-…"></label><div class="foot"><button id="save-anthropic" type="button" class="main">Save key</button><button id="test-anthropic" type="button">Test</button><button id="remove-anthropic" type="button">Remove</button></div></div>
+  <div class="next"><h3>Tripo</h3><p id="status-tripo" class="soft">Not configured</p><label>API key<input id="key-tripo" type="password" autocomplete="off"></label><div class="foot"><button id="save-tripo" type="button" class="main">Save key</button><button id="test-tripo" type="button">Test</button><button id="remove-tripo" type="button">Remove</button></div></div>
+  <div class="next"><h3>ElevenLabs</h3><p id="status-elevenlabs" class="soft">Not configured</p><label>API key<input id="key-elevenlabs" type="password" autocomplete="off"></label><div class="foot"><button id="save-elevenlabs" type="button" class="main">Save key</button><button id="test-elevenlabs" type="button">Test</button><button id="remove-elevenlabs" type="button">Remove</button></div></div>
+  <p id="settings-msg" class="soft" role="status" hidden></p><div class="foot"><button id="ai-settings-close" type="button">Close</button></div>
+</dialog>
+
 
 <style>
 main{overflow-y:auto;padding:22px 16px 40px}
@@ -230,6 +240,7 @@ dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}.check in
     <div class="foot"><button type="button" class="bad" id="v-del">Delete</button><button type="button" id="v-dark" aria-pressed="false">Dark background</button><button type="button" id="v-close">Close</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 
+<script src="src/standalone-ai.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), KINDS=['tasks','notes','projects','messages','files'];
@@ -629,7 +640,10 @@ $('tr-list').addEventListener('click',async e=>{const b=e.target.closest('[data-
 /* ---------- Claude ---------- */
 const AIERR={not_granted:'Claude was not allowed to run here. Reopen the page to be asked again.',rate_limited:'You have reached a Claude limit for now. Try again later.',session_expired:'Sign in to Claude again, then retry.',sampling_disabled:'Claude is not available for this account.',refused:'Claude declined to answer that. Try asking in another way.',image_rejected:'Claude could not read this picture.',prompt_too_large:'That was too long. Try a shorter message.'};
 const aiErr=e=>AIERR[e?.code]||'Claude did not answer. Check your connection and try again.';
-async function connectAI(){ai=await claude.use('sample').catch(()=>null);if(!ai)return;const l=await ai.limits().catch(()=>({}));aiCan={images:!!l.images,tools:!!l.tools};$('ask').hidden=false;$('keep').textContent='Just save'}
+async function connectAI(){
+  if(window.workplaceStandaloneAI){ai=window.workplaceStandaloneAI;aiCan={images:true,tools:true};$('ask').hidden=false;$('keep').textContent='Just save';return}
+  ai=await claude?.use?.('sample').catch(()=>null);if(!ai)return;const l=await ai.limits().catch(()=>({}));aiCan={images:!!l.images,tools:!!l.tools};$('ask').hidden=false;$('keep').textContent='Just save'
+}
 let ctl=null,rev=null;
 const S={type:'string'},okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d:'';
 function tools(changes){
@@ -713,7 +727,7 @@ function useLocal(why){store=localStore();$('state').textContent=store.ok?why:'T
 async function start(s){
   const st=s||{};for(const[i,v]of Object.entries(st.f||{}))if($(i)){$(i).value=v;if(i.endsWith('-proj'))$(i)._want=v;if(i==='tr-type')tripoCost();if(i==='mk-text')mkShow()}
   route();if(st.tab){tab=st.tab;draw()}if(st.q){$('search').value=st.q;draw()}
-  if(!window.claude?.use){useLocal('');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
+  if(!window.claude?.use){connectAI();useLocal('Saved on this device. Connect Claude, Tripo and ElevenLabs in AI Settings.');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
   const slow=setTimeout(()=>{$('state').textContent='Still connecting. Check your internet, or close and reopen the page.'},10000);
   connectAI();connectTripo();connectPC();claude.use('assets').catch(()=>null).then(a=>assets=a);
   db=await claude.use('db').catch(()=>null);
