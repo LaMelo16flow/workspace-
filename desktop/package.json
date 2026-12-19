@@ -1,7 +1,7 @@
 {
   "name": "my-workplace",
   "productName": "My workplace",
-  "version": "1.1.0",
+  "version": "1.2.0-preview.1",
   "description": "Tasks, notes, projects and game assets in one place",
   "author": "LaMelo16flow",
   "private": true,
