@@ -27,3 +27,15 @@ If the database tools are not there, do the job and report in the chat only, and
 ## Ask first
 
 Before deleting something the job does not name, changing a live database, rewriting history, changing who can see something, sending or posting anything, or using money or paid credits (Tripo, ElevenLabs, hosting). Never ask for passwords or keys.
+
+## Jobs for the free agent
+
+When the job has `"free": true`, do not do the work yourself. Free AIs on GitHub do it, and you only carry the job and the answer. The owner chose this in the app, and the app says that the job is public on GitHub, so that needs no further yes. Use as few steps as you can: no other files, no checks of your own.
+
+The repository comes from the project's `link`. For `zombie-survival`, a link with `the-last-breath` means the game THE LAST BREATH, else Dead Ground. Attach that repository with push access, clone only this repository with `--depth 1`, and use `agent/courier.mjs` (its first lines explain it).
+
+- `job.act` is missing: write the text to a file, `start` it, save `{"job":{"state":"working","step":"A free AI is working","number":<number>}}`, then `wait`, and again while it says `working`, at most 5 times
+- `job.act` is `reply`: the same with `reply` and `job.number`
+- `job.act` is `merge`: the owner approved the change in the app. `merge` it with `job.number` and `job.base`, then `done`. If it does not fit any more, say so with `failed`
+
+Then write the answer into `job`: `result` (the `text`, made simple), `number`, `by`, and when there is a `branch`: `base`, `files`, `diff`. States: `done` and `question` stay as they are; everything else becomes `failed`, with `result` saying why and that **Give to agent** lets Claude do it. Never merge without `act: "merge"`.

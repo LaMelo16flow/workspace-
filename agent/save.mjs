@@ -22,5 +22,5 @@ const say = {
   nokey: `The free agent needs at least one key. Each one you add gives you more each day.\n\n${keys}, then write "try again" here.\n\nNever paste a key in this issue: everyone can read it.`,
   badkey: `The saved key was not accepted. Make a new one, save it at https://github.com/${REPO}/settings/secrets/actions with the same name, then write "try again" here.`,
 }[r.state];
-fs.writeFileSync('answer.md', say + where + (r.by ? `\n\n<sub>Free AI used: ${r.by}</sub>` : ''));
+fs.writeFileSync('answer.md', `<!-- agent:${r.state} -->\n` + say + where + (r.by ? `\n\n<sub>Free AI used: ${r.by}</sub>` : ''));
 sh('gh', ['issue', 'comment', NUMBER, '-R', REPO, '-F', 'answer.md']);
