@@ -1,8 +1,10 @@
 name: Release
-# Makes the Windows app and the website package, and puts both on the Releases page.
+# Makes the Windows app and the website package. On main it also publishes them on the Releases
+# page, once for each version number in desktop/package.json.
 on:
   push:
-    tags: ['v*']
+    branches: [main, workplace-app]
+    paths: ['index.html', 'src/**', 'vendor/**', 'desktop/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,7 +31,10 @@ jobs:
             desktop/dist/My-workplace-*.exe
             My-workplace-Website.zip
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" desktop/dist/My-workplace-*.exe My-workplace-Website.zip --title "My workplace $GITHUB_REF_NAME" --notes "Windows - Setup installs it, Portable runs without installing. Website - unzip and put the files on any web host."
+        run: |
+          V="v$(node -p "require('./desktop/package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V is already released. Raise the version in desktop/package.json for a new one."; exit 0; fi
+          gh release create "$V" desktop/dist/My-workplace-*.exe My-workplace-Website.zip --target "$GITHUB_SHA" --title "My workplace $V" --notes "Windows: Setup installs it, Portable runs without installing. Website: unzip it and put the files on any web host."

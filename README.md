@@ -26,7 +26,7 @@ Open the artifact in the Claude desktop app and press **Install on this PC** (or
 
 ## Releases: Windows and website
 
-`.github/workflows/release.yml` builds both on GitHub, with no PC needed. Push a tag such as `v1.0.1`, and the Releases page gets:
+`.github/workflows/release.yml` builds both on GitHub, with no PC needed. Raise the version in `desktop/package.json` and update `main`; the Releases page then gets:
 
 - `My-workplace-Setup.exe`: installs the Windows app
 - `My-workplace-Portable.exe`: runs without installing
