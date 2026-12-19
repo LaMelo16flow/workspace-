@@ -32,7 +32,7 @@ Open the artifact in the Claude desktop app and press **Install on this PC** (or
 - `My-workplace-Portable.exe`: runs without installing
 - `My-workplace-Website.zip`: the website, ready for any web host
 
-These versions work without a Claude account, so they have no Claude chat, Tripo or ElevenLabs. Each keeps its data on its own computer or browser; use **Backup** to move it.
+The standalone Windows build supports a secure local API-key vault and direct Anthropic chat with local task/note tools. Tripo and ElevenLabs credentials can be saved and connection-tested in AI Settings; their generation workflows still need standalone API adapters before they can replace the Claude connector versions. Each keeps its data on its own computer or browser; use **Backup** to move it.
 
 ## Where the data is saved
 
@@ -54,3 +54,8 @@ The app is for one person today. Going multi-user on your own hosting needs acco
 ## Credits
 
 The layout and folder structure are inspired by [Mr. Mak Workspace](https://github.com/witnesstodark/mr-mak-workspace); no code or artwork was copied. The 3D viewer uses three.js (MIT) and the Draco decoder (Apache 2.0).
+
+
+## Standalone provider setup
+
+In the Windows app, open **AI Settings** and save your own Anthropic, Tripo and ElevenLabs API keys. The Windows app stores keys encrypted using Electron `safeStorage`; keys are not placed in the renderer, source files, or installer. Anthropic chat uses the saved key and the app's local task/note tools. Tripo and ElevenLabs key validation is available, but their full asset-generation workflows still require provider-specific API adapters; the existing connector workflows continue to work in the Claude artifact environment. Do not put private keys in the website build or commit them to GitHub.
