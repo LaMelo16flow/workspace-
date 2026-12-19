@@ -25,3 +25,11 @@ Before working on a project, read `context/` and that project's README.
 | `knowledge/` | Lessons and decisions worth keeping |
 | `processes/` | Steps for work that repeats |
 | `inbox/` | New references that are not sorted yet |
+
+## Save tokens
+
+- Search for the exact place first, then read only those lines. Do not read whole long files or list the whole repository
+- Do not read again what is already in this chat or in `STATUS.md`
+- Skip `vendor/three-bundle.js`, `website/app.js`, `node_modules` and lock files
+- Change only what the task needs, test once at the end, and reply in a few short lines
+- No helper agents, long reports or extra features unless asked

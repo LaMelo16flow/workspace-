@@ -12,6 +12,19 @@ Last updated: 2026-12-19, Windows app 1.2.0.
 | Version with Claude | The private artifact "My workplace" in the owner's Claude account |
 | Task sheet | The private sheet "My workplace status" in the same account |
 
+## All repositories
+
+Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done and next). Read those, not this list, once you know which project the task is about.
+
+| Project | Repository | Branch |
+|---|---|---|
+| LC Store | `LaMelo16flow/Life-change-APP` | `main` |
+| Primal Bond | `LaMelo16flow/Primal-Bond` | `main` |
+| THE LAST BREATH | `LaMelo16flow/zombie-survival` | `the-last-breath` |
+| Dead Ground (older game) | `LaMelo16flow/zombie-survival` | `main` |
+| AI-BATTLE-ROYAL | `LaMelo16flow/AI-BATTLE-ROYAL` | `main`, nothing built yet |
+| MeloDeV (copy of the Mr. Mak Workspace) | `LaMelo16flow/MeloDeV` | `main`, has its own `AGENTS.md` |
+
 ## Done
 
 - App: tasks, notes, projects, chats, search, backup, 3D model, image and texture viewer
@@ -41,6 +54,7 @@ Last updated: 2026-12-19, Windows app 1.2.0.
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Every active project got `CLAUDE.md` and `STATUS.md`; list of repositories added here |
 | 2026-12-19 | 1.2.0: ElevenLabs sign-in, public website, this file |
 | 2026-12-19 | 1.1.0: Windows app connects to Tripo and Hugging Face by itself |
 | 2026-12-19 | 1.0.0: first Windows app and website package |
