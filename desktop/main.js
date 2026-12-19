@@ -27,6 +27,68 @@ ipcMain.handle('provider:request',async(_,p,endpoint,options={})=>{
  return {ok:response.ok,status:response.status,data,error:!response.ok?(data?.error?.message||data?.message||data?.detail||'HTTP '+response.status):undefined};
 });
 
+
+async function tripoJson(key, endpoint, method='GET', body) {
+  const r=await fetch('https://openapi.tripo3d.ai/v3'+endpoint,{
+    method,headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},
+    ...(body?{body:JSON.stringify(body)}:{})
+  });
+  const raw=await r.text();let j;try{j=JSON.parse(raw)}catch{throw Error('Tripo returned an unreadable response ('+r.status+').')}
+  if(!r.ok||j.code!==undefined&&j.code!==0)throw Error(j.message||j.error?.message||j.data?.message||'Tripo request failed ('+r.status+').');
+  return j.data||j;
+}
+async function tripoPoll(key,taskId){
+  for(let i=0;i<300;i++){
+    const d=await tripoJson(key,'/tasks/'+encodeURIComponent(taskId));
+    if(d.status==='success')return d;
+    if(['failed','cancelled','banned','expired'].includes(d.status))throw Error('Tripo task '+d.status+': '+(d.message||d.error?.message||'No further details.'));
+    await new Promise(r=>setTimeout(r,2000));
+  }
+  throw Error('Tripo task polling timed out after 10 minutes.');
+}
+async function tripoDownload(url){
+  let u;try{u=new URL(url)}catch{throw Error('Tripo did not return a valid model URL.')}
+  const allowed=h=>h==='tripo3d.ai'||h.endsWith('.tripo3d.ai')||h==='tripo3d.com'||h.endsWith('.tripo3d.com')||h==='tripo-data.s3.us-west-2.amazonaws.com';
+  if(u.protocol!=='https:'||!allowed(u.hostname)||u.username||u.password)throw Error('Tripo returned an unexpected download host.');
+  const r=await fetch(u,{signal:AbortSignal.timeout(120000)});
+  if(!r.ok)throw Error('Could not download the animated model ('+r.status+').');
+  const bytes=Buffer.from(await r.arrayBuffer());
+  if(!bytes.length||bytes.length>100*1024*1024)throw Error('The animated model is empty or exceeds the 100 MB app limit.');
+  if(bytes.subarray(0,4).toString()!=='glTF')throw Error('Tripo did not return a binary GLB model.');
+  return bytes.toString('base64');
+}
+ipcMain.handle('tripo:character',async(_,payload={})=>{
+  const key=getKey('tripo');if(!key)throw Error('Add your Tripo API key in AI Settings first.');
+  const image=String(payload.image||'');
+  if(!image||image.length>28*1024*1024)throw Error('Choose a JPEG or PNG image under 20 MB.');
+  const bytes=Buffer.from(image,'base64');
+  if(!bytes.length||bytes.length>20*1024*1024)throw Error('Choose an image under Tripo’s 20 MB upload limit.');
+  const mime=payload.mime==='image/png'?'image/png':'image/jpeg';
+  if(mime==='image/png'?(bytes[0]!==0x89||bytes[1]!==0x50):(bytes[0]!==0xff||bytes[1]!==0xd8))throw Error('The selected image is not a valid JPEG or PNG.');
+  const form=new FormData();form.set('file',new Blob([bytes],{type:mime}),mime==='image/png'?'character.png':'character.jpg');
+  const upload=await fetch('https://openapi.tripo3d.ai/v3/files',{method:'POST',headers:{Authorization:'Bearer '+key},body:form});
+  const uploadRaw=await upload.text();let uploaded;try{uploaded=JSON.parse(uploadRaw)}catch{throw Error('Tripo file upload returned an unreadable response.')}
+  if(!upload.ok||uploaded.code!==0||!uploaded.data?.file_token)throw Error(uploaded.message||uploaded.data?.message||'Tripo image upload failed.');
+  const input=uploaded.data.file_token;
+  const generated=await tripoJson(key,'/generation/image-to-model','POST',{input,model:'P2-20260801',face_limit:5000,texture:true});
+  if(!generated.task_id)throw Error('Tripo did not return a model-generation task ID.');
+  await tripoPoll(key,generated.task_id);
+  const checkStart=await tripoJson(key,'/animations/rig-check','POST',{input:generated.task_id});
+  if(!checkStart.task_id)throw Error('Tripo did not return a rig-check task ID.');
+  const check=(await tripoPoll(key,checkStart.task_id)).output||{};
+  if(!check.riggable)throw Error('Tripo says this model cannot be rigged. Try a clear, front-facing character image.');
+  if(check.rig_type!=='biped')throw Error('This workflow requires a biped character; Tripo detected '+String(check.rig_type||'an unknown rig type')+'.');
+  const rigStart=await tripoJson(key,'/animations/rig','POST',{input:generated.task_id,model:'v3.0-20260909',rig_type:'biped',spec:'mixamo'});
+  if(!rigStart.task_id)throw Error('Tripo did not return a rig task ID.');
+  await tripoPoll(key,rigStart.task_id);
+  const animStart=await tripoJson(key,'/animations/retarget','POST',{input:rigStart.task_id,animation:'preset:walk'});
+  if(!animStart.task_id)throw Error('Tripo did not return an animation task ID.');
+  const animated=await tripoPoll(key,animStart.task_id);
+  const modelUrl=animated.output?.model_url;
+  if(!modelUrl)throw Error('Tripo completed the animation but returned no model download URL.');
+  return {name:String(payload.name||'Animated character').slice(0,120),animation:'walk',rig:'biped',spec:'mixamo',data:await tripoDownload(modelUrl)};
+});
+
 // A fixed address of its own keeps saved data in the same place after every update.
 protocol.registerSchemesAsPrivileged([{ scheme: 'workplace', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
