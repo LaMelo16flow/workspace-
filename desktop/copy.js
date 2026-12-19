@@ -5,3 +5,4 @@ for (const f of ['index.html', 'src/viewer3d.js', 'vendor/three-bundle.js', 'ven
   fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
   fs.copyFileSync(path.join(root, f), path.join(out, f));
 }
+fs.copyFileSync(path.join(root, 'helper/index.mjs'), path.join(out, 'helper.mjs'));

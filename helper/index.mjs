@@ -4,7 +4,8 @@
 import { Buffer } from 'node:buffer';
 
 const PART = 2 * 1024 * 1024, MAX = 100 * 1024 * 1024;
-const HOSTS = ['tripo3d.ai', 'tripo3d.com', 'elevenlabsusercontent.com'], STORE = 'tripo-data.s3.us-west-2.amazonaws.com';
+export const HOSTS = ['tripo3d.ai', 'tripo3d.com', 'elevenlabsusercontent.com'];
+const STORE = 'tripo-data.s3.us-west-2.amazonaws.com';
 
 export function allowed(raw) {
   let u;

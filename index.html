@@ -33,6 +33,7 @@ header strong{font-size:17px;white-space:nowrap}header input{flex:1;max-width:42
   <strong>My workplace</strong>
   <input id="search" type="search" placeholder="Search" aria-label="Search everything">
   <button id="install" type="button" class="main" hidden>Install on this PC</button>
+  <button id="conns" type="button" hidden>Connections</button>
   <button id="backup" type="button">Backup</button>
 </header>
 
@@ -139,7 +140,7 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
       <label for="mk-text"><span id="mk-label">Describe it</span><textarea id="mk-text" rows="4" maxlength="2000"></textarea></label>
       <div class="two">
         <label for="mk-count" class="mk-image">Choices<select id="mk-count"><option>2</option><option selected>4</option></select></label>
-        <label for="mk-quality" class="mk-image">Quality<select id="mk-quality"><option value="low">Quick draft, cheapest</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label for="mk-quality" class="mk-image mk-quality">Quality<select id="mk-quality"><option value="low">Quick draft, cheapest</option><option value="medium">Medium</option><option value="high">High</option></select></label>
         <label for="mk-secs" class="mk-len">Length<select id="mk-secs"><option value="2">2 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option></select></label>
         <label for="mk-voice" class="mk-voice">Voice<select id="mk-voice"><option value="">Loading voices…</option></select></label>
         <label for="mk-proj">For project<select id="mk-proj" class="projects" data-none="Decide later"></select></label>
@@ -148,7 +149,7 @@ button.card{text-align:left;align-items:stretch;justify-content:flex-start;font-
       <p id="mk-cost" class="soft" style="font-size:15px;font-weight:400"></p>
       <p id="mk-err" class="bad" role="alert" style="font-size:16px" hidden></p>
       <div class="foot" id="mk-go"><button class="main">Create</button></div>
-      <div id="mk-sure" hidden><p id="mk-q"></p><div class="foot"><button type="button" id="mk-no">Cancel</button><button type="button" class="main" id="mk-yes">Yes, use my credits</button></div></div>
+      <div id="mk-sure" hidden><p id="mk-q"></p><div class="foot"><button type="button" id="mk-no">Cancel</button><button type="button" class="main" id="mk-yes">Yes, create it</button></div></div>
     </form>
     <form id="f-tripo" class="next" hidden>
       <label for="tr-text">Describe the model<textarea id="tr-text" rows="4" maxlength="2000" placeholder="For example: a rusty metal crate with yellow warning stripes"></textarea></label>
@@ -228,6 +229,7 @@ dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}.check in
       <div class="foot"><button type="button" id="v-note" hidden>Save review as a note</button><button type="button" id="v-stop" hidden>Stop</button><button type="button" class="main" id="v-ask">Review with Claude</button></div></div>
     <div id="v-answer" hidden></div>
     <div class="foot"><button type="button" class="bad" id="v-del">Delete</button><button type="button" id="v-dark" aria-pressed="false">Dark background</button><button type="button" id="v-close">Close</button></div></div></dialog>
+<dialog id="cn" aria-labelledby="cn-title"><h2 id="cn-title">Connections</h2><p class="soft" style="margin:6px 0 10px">Sign in once to each service. Your browser opens for it, and this PC remembers the sign-in.</p><div id="cn-list"></div><p id="cn-err" class="bad" role="alert" hidden></p><div class="foot" style="margin-top:14px"><button type="button" id="cn-close">Close</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 
 <script>
@@ -499,8 +501,8 @@ async function dropFile(){const f=data.files.find(x=>x.id===cur);if(!f)return;$(
 const TR='Tripo3d MCP',HELP='Tripo Helper'; // the connectors' names in the owner's Claude account
 let tripo=null,pc=false;const busy=new Set();
 const TYPES3={p1:['smart_mesh','Nexus-v1.0-20260214',35],v31:['hd','v3.1-20260211',15],v35:['hd','v3.5-20261108',30]};
-async function connectTripo(){tripo=await claude.use('mcp').catch(()=>null);if(!tripo)return;$('totripo').hidden=false;if(location.hash==='#tripo')route();setInterval(tick,8000)}
-const tErr=(e,s)=>e?.code==='selection_required'?`You have two connectors called "${s}". Choose which one this page should use, or remove the one you do not use.`:e?.code==='server_not_connected'||e?.code==='server_not_found'?`The "${e.server||s}" connector is not in your Claude account. Add it with exactly that name, then try again.`:e?.code==='needs_reauth'?`Sign in to "${e.server||s}" again in your Claude connector settings.`:e?.code==='tool_error'?`${s===HELP?'The helper':s===EL?'ElevenLabs':'Tripo'} said: ${String(e.message||'no reason given').slice(0,300)}`:e?.code?`Could not reach ${s} (${e.code}). Try again in a moment.`:e?.message||'Something went wrong.';
+async function connectTripo(){if(!window.claude?.use)return;tripo=await claude.use('mcp').catch(()=>null);if(!tripo)return;$('totripo').hidden=false;if(location.hash==='#tripo')route();setInterval(tick,8000)}
+const tErr=(e,s)=>e?.code==='selection_required'?`You have two connectors called "${s}". Choose which one this page should use, or remove the one you do not use.`:e?.code==='server_not_connected'||e?.code==='server_not_found'?`The "${e.server||s}" connector ${window.workplacePC?'is not connected. Open Connections and sign in.':'is not in your Claude account. Add it with exactly that name, then try again.'}`:e?.code==='needs_reauth'?`Sign in to "${e.server||s}" again in your Claude connector settings.`:e?.code==='tool_error'?`${s===HELP?'The helper':s===EL?'ElevenLabs':'Tripo'} said: ${String(e.message||'no reason given').slice(0,300)}`:e?.code?`Could not reach ${s} (${e.code}). Try again in a moment.`:e?.message||'Something went wrong.';
 const say3=async(server,tool,input)=>{try{const r=await tripo.callTool(server,tool,input,{cache:false});return r.structuredContent??r.payload}catch(e){const x=Error(tErr(e,server));x.code=e?.code;x.kind='tool';throw x}};
 const T3=(tool,input)=>say3(TR,'tripo_'+tool,input),taskOf=r=>r?.task||r||{};
 async function upd(f,p,t){const n={...(data.files.find(x=>x.id===f.id)||f),...p,tripo:{...f.tripo,...t}};await store.set('files',n);return n}
@@ -530,7 +532,7 @@ async function step(f){const t=f.tripo;
     if(k.status==='success'){if(!k.export_id)return stopAt(f,'Tripo prepared the file but gave no download.');return upd(f,{},{export:k.export_id,stage:'fetch'})}return}
   if(t.stage==='fetch'){const files=await fromTripo(f);await keepFiles(f.id,files);const n=await upd(f,{state:'pending',size:files[0].blob.size,error:''},{});toast(n.name+' is ready to review')}}
 async function tick(){if(!tripo||!store||document.hidden&&!pc)return;
-  for(const f of data.files)if(f.state==='making'&&f.el&&!f.el.flow&&!busy.has(f.id)&&Date.now()-f.created>180000)store.set('files',{...f,state:'failed',error:'The app closed before ElevenLabs answered. Check your ElevenLabs account before creating it again.'}).catch(()=>{});
+  for(const f of data.files)if(f.state==='making'&&f.el&&!f.el.flow&&!busy.has(f.id)&&Date.now()-f.created>180000)store.set('files',{...f,state:'failed',error:f.req?.src==='hf'?'The app closed before the pictures were ready. Create it again.':'The app closed before ElevenLabs answered. Check your ElevenLabs account before creating it again.'}).catch(()=>{});
   for(const f of data.files.filter(f=>f.state==='making'&&!busy.has(f.id)&&(f.tripo||f.el?.flow))){busy.add(f.id);
     try{await(f.el?elStep(f):step(f))}catch(e){console.error(e);if(!['rate_limited','upstream_error','server_unavailable'].includes(e.code))await stopAt(f,e.message).catch(()=>{})}
     busy.delete(f.id);const n=data.files.find(x=>x.id===f.id);if(cur===f.id&&n&&(n.state!=='making'||doing(n)!==doing(f)))openFile(f.id)}}
@@ -569,7 +571,7 @@ const EL='ElevenLabs',PIXC={low:54,medium:98,high:190};
 const elCost=r=>Math.ceil(r.what==='image'?r.count*PIXC[r.quality]:r.what==='sfx'?r.secs*5.6:r.what==='music'?r.secs*12.5:Math.max(1,r.text.length*.5));
 const LOOK={object:'One single object, whole object inside the frame, three-quarter front view, plain light grey background, soft even lighting, no text. Game asset concept.',character:'One single character, full body inside the frame, front view, standing in an A-pose with arms away from the body, plain light grey background, soft even lighting, no text. Game character concept.',texture:'Seamless tileable texture seen straight from above, flat even lighting, no shadows at the edges, no objects, no text.',art:'Game concept art, no text.'};
 const elArgs=r=>r.what==='image'?['creative_generate_image',{prompt:r.text+'. '+LOOK[r.purpose],model_id:'gpt-image-2.5-sunburst',generations_count:r.count,model_parameters:{aspect_ratio:'1:1',quality:r.quality,resolution:'1K'}}]:r.what==='tts'?['creative_generate_speech',{prompt:r.text,model_id:'eleven_v4',voice_id:r.voice,generations_count:1}]:['creative_generate_in_flow',{prompt:r.text,node_type:r.what,model_id:r.what==='sfx'?'eleven_text_to_sound_v3':'eleven_music_v2_5',generations_count:1,model_parameters:r.what==='sfx'?{duration_seconds:r.secs,loop:!!r.loop}:{duration_seconds:r.secs,instrumental:true}}];
-async function elStart(f){const n={...f,state:'making',error:'',el:{stage:'start'}};busy.add(f.id);
+async function elStart(f){if(f.req.src==='hf')return hfStart(f);const n={...f,state:'making',error:'',el:{stage:'start'}};busy.add(f.id);
   try{await store.set('files',n);const[t,a]=elArgs(f.req),r=await say3(EL,t,a),ids=r?.session_ids||(r?.session_id?[r.session_id]:[]);
     if(!r?.flow_id||!ids.length)throw Error('ElevenLabs did not confirm this. Check your ElevenLabs account before creating it again.');
     await store.set('files',{...n,el:{stage:'wait',flow:r.flow_id,sessions:ids}})}
@@ -587,19 +589,41 @@ async function elStep(f){const r=await elRun(f);if(!r.all_completed&&!r.has_fail
     if(!d.blob)await keepFiles(id,[file]);else mem[id]=[file];await store.set('files',d)}
   await store.del('files',f.id);toast(media.length>1?`${media.length} choices are ready`:f.name+' is ready to review')}
 $('v-go').onclick=()=>{const f=data.files.find(x=>x.id===cur);if(f?.state==='idea'){$('view').close();elStart(f)}};
+/* ---------- PC app from GitHub: its own connections ---------- */
+const PC=window.workplacePC,IDS={[TR]:'tripo',[EL]:'elevenlabs'};let conn=[];const linked=id=>conn.some(c=>c.id===id&&c.connected);
+const hfMode=()=>!!PC&&!linked('elevenlabs');
+async function startPC(){pc=true;tripo={callTool:(server,tool,input)=>server===HELP?PC[tool==='put_tripo_image'?'put':'file'](input).then(payload=>({payload})):PC.call(IDS[server],tool,input)};
+  $('totripo').hidden=$('conns').hidden=false;await showConn(await PC.status());setInterval(tick,8000);if(!conn.some(c=>c.connected))$('cn').showModal()}
+async function showConn(l){conn=l;$('cn-list').innerHTML=l.map(c=>`<div class="row"><span class="open"><b>${esc(c.name)}</b><span class="soft">${c.connected?'Connected':!c.ready?'Not available in the PC app yet':{tripo:'Turns your chosen picture into 3D',huggingface:'Draws the pictures to choose from',elevenlabs:'Pictures, sounds, music and voices'}[c.id]}</span></span>${c.ready||c.connected?`<button type="button" ${c.connected?'':'class="main"'} data-conn="${c.id}" data-on="${c.connected?1:''}">${c.connected?'Disconnect':'Connect'}</button>`:''}</div>`).join('');mkShow();draw()}
+$('conns').onclick=()=>{$('cn-err').hidden=true;$('cn').showModal()};$('cn-close').onclick=()=>$('cn').close();
+$('cn-list').addEventListener('click',async e=>{const b=e.target.closest('[data-conn]');if(!b)return;const on=b.dataset.on;$('cn-err').hidden=true;b.disabled=true;b.textContent=on?'…':'Finish in your browser…';
+  try{await showConn(await PC[on?'disconnect':'connect'](b.dataset.conn))}catch(x){if(x.code!=='cancelled'||!/Another/.test(x.message))err('cn-err',x.message||'That did not work. Try again.');await showConn(await PC.status())}});
+const HFS='mcp-tools/Qwen-Image-Fast';
+async function hfStart(f){const n={...f,state:'making',error:'',el:{stage:'start'}};busy.add(f.id);let made=0;
+  try{await store.set('files',n);
+    for(let i=1;i<=f.req.count;i++){const r=await PC.call('huggingface','dynamic_space',{operation:'invoke',space_name:HFS,tool_name:'Qwen_Image_Fast_generate_image',parameters:JSON.stringify({prompt:f.req.text+'. '+LOOK[f.req.purpose],aspect_ratio:'1:1',randomize_seed:true})});
+      const im=r.images[0],u=im?'':(r.text.match(/https:\/\/[\w.-]+\.hf\.space\/[^\s)"'\]]+/)||[])[0];if(!im&&!u)throw Error('Hugging Face said: '+(r.text||'no picture came back').slice(0,200));
+      const blob=im?new Blob([Uint8Array.from(atob(im.data),c=>c.charCodeAt(0))],{type:im.type||'image/png'}):await getUrl(u),name=f.name+' '+i,ext={'image/jpeg':'jpg','image/webp':'webp'}[blob.type]||'png',t=await thumbOf(blob),d={id:f.id+'-'+i,name,kind:f.kind,size:blob.size,created:Date.now(),project:f.project,state:'pending',batch:f.id,req:f.req,...t};
+      await keepFiles(d.id,[{name:name+'.'+ext,blob:blob.type?blob:new Blob([blob],{type:'image/png'})}]);await store.set('files',d);made++}
+    await store.del('files',f.id);toast(made+' choices are ready')}
+  catch(e){console.error(e);const m=e.code==='server_not_connected'||e.code==='needs_reauth'?'Open Connections and sign in to Hugging Face, then create it again.':e.message;if(made){await store.del('files',f.id).catch(()=>{});toast(`${made} made, then it stopped: ${m}`)}else await store.set('files',{...n,state:'failed',error:m}).catch(()=>{})}
+  busy.delete(f.id)}
+
 let mk='image',voices=0;
-function mkReq(){const t=$('mk-text').value.trim();return mk==='image'?{what:'image',text:t,purpose:$('mk-purpose').value,count:+$('mk-count').value,quality:$('mk-quality').value}:{what:$('mk-sound').value,text:t,secs:+$('mk-secs').value,loop:$('mk-loop').checked,voice:$('mk-voice').value}}
+function mkReq(){const t=$('mk-text').value.trim();return mk==='image'?{what:'image',text:t,purpose:$('mk-purpose').value,count:+$('mk-count').value,quality:$('mk-quality').value,...(hfMode()?{src:'hf'}:{})}:{what:$('mk-sound').value,text:t,secs:+$('mk-secs').value,loop:$('mk-loop').checked,voice:$('mk-voice').value}}
 function mkShow(){const r=mkReq(),a=mk==='audio';for(const b of document.querySelectorAll('[data-mk]'))b.setAttribute('aria-selected',b.dataset.mk===mk);$('f-make').hidden=mk==='text3d';$('f-tripo').hidden=$('mine3').hidden=mk!=='text3d';
   const vis=(c,v)=>document.querySelectorAll('.mk-'+c).forEach(e=>e.hidden=!v);vis('image',!a);vis('audio',a);vis('len',a&&r.what!=='tts');vis('loop',a&&r.what==='sfx');vis('voice',a&&r.what==='tts');for(const o of $('mk-secs').options)o.hidden=o.disabled=r.what==='sfx'&&+o.value>30;if(r.what==='sfx'&&r.secs>30)$('mk-secs').value='30';
   $('mk-how').textContent=a?'You listen first, then approve it for a project.':'You get a few pictures, choose the best one, and only that one becomes 3D. Bad ideas cost little this way.';
   $('mk-label').textContent=r.what==='tts'?'What the voice says':'Describe it';$('mk-text').placeholder={image:'For example: a rusty metal crate with yellow warning stripes',sfx:'For example: heavy wooden door creaking open, close, indoors',music:'For example: slow, tense, dark strings and low drums',tts:'For example: [whispering] Stay close. The night is not empty.'}[r.what];
-  $('mk-text').maxLength=r.what==='sfx'?450:2000;$('mk-cost').textContent=r.what==='tts'&&!r.text?'About 1 ElevenLabs credit for every 2 letters.':`About ${elCost(mkReq())} ElevenLabs credits.`;mkSure(false);if(r.what==='tts'&&a&&!voices)loadVoices()}
+  $('mk-text').maxLength=r.what==='sfx'?450:2000;$('mk-cost').textContent=r.what==='tts'&&!r.text?'About 1 ElevenLabs credit for every 2 letters.':r.src==='hf'?'Uses your Hugging Face plan, not ElevenLabs credits.':`About ${elCost(mkReq())} ElevenLabs credits.`;if(r.src==='hf')vis('quality',false);mkSure(false);if(r.what==='tts'&&a&&!voices&&!hfMode())loadVoices()}
 function mkSure(v){$('mk-sure').hidden=!v;$('mk-go').hidden=v;if(v)$('mk-sure').scrollIntoView({block:'center'})}
 async function loadVoices(){if(!tripo||voices)return;voices=1;try{const r=await say3(EL,'creative_list_voices',{use_cases:['characters_animation'],page_size:50});$('mk-voice').innerHTML=(r.voices||[]).map(v=>`<option value="${esc(v.voice_id)}">${esc(v.name)}${v.labels?.language?' ('+esc(v.labels.language)+')':''}</option>`).join('')||'<option value="">No voices found</option>'}catch(e){voices=0;$('mk-voice').innerHTML='<option value="">Could not load voices</option>';err('mk-err',e.message)}}
 document.getElementById('mk-tabs').addEventListener('click',e=>{const t=e.target.closest('[data-mk]')?.dataset.mk;if(t){mk=t;$('mk-err').hidden=true;mkShow()}});
 $('mk-sound').addEventListener('change',()=>{$('mk-secs').value=$('mk-sound').value==='sfx'?'5':'30'});
 for(const i of['mk-purpose','mk-sound','mk-count','mk-quality','mk-secs','mk-loop','mk-voice'])$(i).addEventListener('change',mkShow);$('mk-text').addEventListener('input',mkShow);$('mk-no').onclick=()=>mkSure(false);mkShow();
-$('f-make').addEventListener('submit',async e=>{e.preventDefault();$('mk-err').hidden=true;const r=mkReq(),n=elCost(r);if(!r.text)return err('mk-err','Write something first.');if(r.what==='tts'&&!r.voice)return err('mk-err','Choose a voice first.');
+$('f-make').addEventListener('submit',async e=>{e.preventDefault();$('mk-err').hidden=true;const r=mkReq(),n=elCost(r);if(!r.text)return err('mk-err','Write something first.');if(r.what!=='image'&&hfMode())return err('mk-err','Sounds need ElevenLabs, which the PC app cannot connect to yet. Use My workplace in Claude for them.');
+  if(r.src==='hf'){if(!linked('huggingface')){$('cn').showModal();return}$('mk-q').textContent=`Create ${r.count} pictures with your Hugging Face plan?`;mkSure(true);return}
+  if(r.what==='tts'&&!r.voice)return err('mk-err','Choose a voice first.');
   const b=$('mk-go').firstElementChild;b.disabled=true;b.textContent='Checking…'; // the helper and the balance, before anything is spent
   try{await say3(HELP,'get_tripo_file_part',{url:'https://www.tripo3d.ai/favicon.ico',length:16});const u=await say3(EL,'account_get_usage',{}),left=u.character_limit-u.character_count;
     if(left<n)return err('mk-err',`This needs about ${n} credits and you have ${left.toLocaleString('en-CA')} left. They renew on ${stamp(u.next_character_count_reset_unix*1000)}`);
@@ -713,7 +737,7 @@ function useLocal(why){store=localStore();$('state').textContent=store.ok?why:'T
 async function start(s){
   const st=s||{};for(const[i,v]of Object.entries(st.f||{}))if($(i)){$(i).value=v;if(i.endsWith('-proj'))$(i)._want=v;if(i==='tr-type')tripoCost();if(i==='mk-text')mkShow()}
   route();if(st.tab){tab=st.tab;draw()}if(st.q){$('search').value=st.q;draw()}
-  if(!window.claude?.use){useLocal('');if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
+  if(!window.claude?.use){useLocal('');if(PC)startPC().catch(console.error);if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);return}
   const slow=setTimeout(()=>{$('state').textContent='Still connecting. Check your internet, or close and reopen the page.'},10000);
   connectAI();connectTripo();connectPC();claude.use('assets').catch(()=>null).then(a=>assets=a);
   db=await claude.use('db').catch(()=>null);

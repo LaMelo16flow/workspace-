@@ -32,7 +32,19 @@ Open the artifact in the Claude desktop app and press **Install on this PC** (or
 - `My-workplace-Portable.exe`: runs without installing
 - `My-workplace-Website.zip`: the website, ready for any web host
 
-These versions work without a Claude account, so they have no Claude chat, Tripo or ElevenLabs. Each keeps its data on its own computer or browser; use **Backup** to move it.
+These versions work without a Claude account and have no Claude chat. Each keeps its data on its own computer or browser; use **Backup** to move it.
+
+### Connections in the Windows app
+
+The app connects to the AI services itself; no connector or helper is needed. Press **Connections** and sign in once to each:
+
+- **Hugging Face** draws the pictures to choose from
+- **Tripo** turns the chosen picture into 3D
+- **ElevenLabs** (sounds) is not available yet: it needs a public web address that describes this app, set as `clientId` in `desktop/services.js`
+
+Sign-ins are kept encrypted on that PC and renew by themselves. No key or password is in this repository. The website cannot sign in to these services.
+
+`.mcp.json` lists the same three services for Claude Code, so a session opened on this repository offers to connect to them.
 
 ## Where the data is saved
 
