@@ -31,7 +31,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Pictures first, then 3D for the chosen one, and sounds. Nothing joins a project without approval
 - Windows app signs in to Hugging Face, Tripo and ElevenLabs by itself
 - Agent (Claude version): "Give to agent" in Chats starts the background task "My workplace agent" in the owner's Claude account. It never runs on a schedule. It follows `processes/workplace-agent.md` and writes the result back in the app. If it cannot start, the job can open in a Claude chat
-- The Claude version works on any PC or phone signed in to the owner's Claude account, with the same data
+- The Claude version works on any PC or phone signed in to the owner's Claude account, with the same data. Added 3D models and sounds are saved online too (up to 10 MB each, about 55 MB in all)
+- On Windows, the version to use is the Claude one, opened in a browser or installed with **Install on this PC** in the Claude desktop app. The `.exe` from GitHub keeps separate data and has no agent
 - Website is online. It opens empty and cannot sign in to these services
 
 ## Tested

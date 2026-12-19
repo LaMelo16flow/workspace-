@@ -56,7 +56,7 @@ Sign-ins are kept encrypted on that PC and renew by themselves. No key or passwo
 - **Published as a Claude artifact:** in the artifact's own online database, so it is the same on every device.
 - **Anywhere else:** in that browser's local storage only. Use **Backup** to copy the data out and restore it elsewhere.
 
-- **3D model files:** always kept in the browser of the device that added them.
+- **3D models and sounds you add:** in the Claude version also saved online (up to 10 MB each, about 55 MB in all). Larger files, and everything elsewhere, stay on the device that added them.
 
 No personal data is stored in this repository.
 

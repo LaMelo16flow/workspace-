@@ -261,7 +261,7 @@ function dbStore(){
   const tail={};                       // one write at a time per item
   const queue=(p,f)=>(tail[p]=(tail[p]||Promise.resolve()).catch(()=>{}).then(f));
   return{ok:true,where:'Your data is saved online with this page, so it is the same on every device where you are signed in.',
-    set(k,x){const p=k+'/'+x.id;return queue(p,()=>db.doc(p).set(x))},
+    set(k,x){const p=k+'/'+x.id,c=k==='files'&&!x.cloud&&data.files.find(o=>o.id===x.id)?.cloud;if(c)x={...x,cloud:c};return queue(p,()=>db.doc(p).set(x))},
     del(k,id){const p=k+'/'+id;return queue(p,()=>db.doc(p).delete())}};
 }
 async function write(job){try{await job;return true}catch(e){console.error(e);toast('That was not saved. Check your connection and try again.');return false}}
@@ -415,7 +415,21 @@ const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s
 let libs;const lib3d=()=>libs??=(async()=>{if(!window.THREE3)await script('vendor/three-bundle.js');if(!window.Viewer3D)await script('src/viewer3d.js')})().catch(e=>{libs=null;throw e});
 const idb=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('workplace-files',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onerror=()=>no(o.error);o.onsuccess=()=>{const d=o.result,t=d.transaction('f',mode),q=f(t.objectStore('f'));t.oncomplete=()=>{ok(q.result);d.close()};t.onerror=t.onabort=()=>{no(t.error);d.close()}}});
 async function keepFiles(id,files){mem[id]=files;try{const l=[];for(const f of files)l.push({name:f.name,type:f.blob.type,buf:await f.blob.arrayBuffer()});await idb('readwrite',s=>s.put(l,id));return true}catch(e){console.error(e);return false}}
-async function getFiles(id){if(mem[id])return mem[id];try{const l=await idb('readonly',s=>s.get(id));return l?mem[id]=l.map(f=>({name:f.name,blob:new Blob([f.buf],{type:f.type})})):null}catch{return null}}
+async function getFiles(id){if(mem[id])return mem[id];try{const l=await idb('readonly',s=>s.get(id));if(l)return mem[id]=l.map(f=>({name:f.name,blob:new Blob([f.buf],{type:f.type})}))}catch(e){console.error(e)}
+  try{const l=await cloudLoad(id);if(l){await keepFiles(id,l);return l}}catch(e){console.error(e)}return null}
+/* 3D models and sounds the person adds are also kept in the online database, in parts, so every device has them */
+const PART=180000,ONE=10e6,ALL=55e6,partDoc=(id,i)=>db.doc(`blobs/${id}/parts/${i}`),saving=new Set();
+const b64of=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function cloudSave(id){if(!db||saving.has(id))return;saving.add(id);let n=0;
+  try{const files=mem[id]||await getFiles(id),size=(files||[]).reduce((a,f)=>a+f.blob.size,0);if(!files||!size)return;
+    const used=data.files.reduce((a,f)=>a+(f.id!==id&&f.cloud?.size||0),0);if(size>ONE||used+size>ALL){toast(size>ONE?'This file is over 10 MB, so it stays on this device only.':'Online space for files is full, so this one stays on this device only.');return}
+    const list=[];for(const f of files){const from=n;for(let o=0;o<f.blob.size;o+=PART)await partDoc(id,n++).set({d:await b64of(f.blob.slice(o,o+PART))});list.push({name:f.name,type:f.blob.type,from,to:n})}
+    const now=data.files.find(f=>f.id===id);if(!now)throw Error('Removed while saving');await store.set('files',{...now,cloud:{size,n,list}})}
+  catch(e){console.error(e);for(let i=0;i<n;i++)await partDoc(id,i).delete().catch(()=>{});if(data.files.some(f=>f.id===id))toast('This file is on this device only for now. It will try again next time.')}
+  finally{saving.delete(id)}}
+async function cloudLoad(id){const c=data.files.find(f=>f.id===id)?.cloud;if(!db||!c)return null;const out=[];
+  for(const f of c.list){const bits=[];for(let i=f.from;i<f.to;i++){const s=await partDoc(id,i).get();if(!s.exists)throw Error('A part is missing');bits.push(Uint8Array.from(atob(s.data().d),x=>x.charCodeAt(0)))}out.push({name:f.name,blob:new Blob(bits,{type:f.type})})}return out}
+async function cloudRest(){for(const f of[...data.files])if((f.kind==='model'||f.kind==='audio')&&!f.cloud&&!f.blob&&!f.tripo&&!f.el&&f.size<=ONE){try{const l=mem[f.id]||await idb('readonly',s=>s.get(f.id));if(l)await cloudSave(f.id)}catch(e){console.error(e)}}}
 async function unpack(list){const out=[];
   for(const f of list){const b=f.name;
     if(/\.zip$/i.test(b)){await lib3d();let n=0;const z=THREE3.unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:e=>!/(^|\/)(__MACOSX|\.)/.test(e.name)&&/\.(glb|gltf|fbx|obj|bin|mtl|png|jpe?g|webp|tga)$/i.test(e.name)&&(n+=e.originalSize)<4e8});for(const[k,v]of Object.entries(z))out.push({name:k.split('/').pop(),blob:new Blob([v])})}
@@ -428,13 +442,13 @@ async function addFiles(list){
   const say=t=>{$('adding').textContent=t;$('adding').hidden=!t};say('Reading your files…');
   try{
     const got=await unpack(list),models=got.filter(f=>MODEL.test(f.name)),pics=got.filter(f=>PIC.test(f.name)),auds=got.filter(f=>AUD.test(f.name)),odd=got.filter(f=>!AUD.test(f.name)&&!MODEL.test(f.name)&&!PIC.test(f.name)&&!/\.(bin|mtl)$/i.test(f.name));
-    if(attach){const id=attach;attach=null;const m=models[0];if(!m)throw Error('Choose a 3D model file: GLB, glTF, FBX or OBJ.');await keepFiles(id,[m,...got.filter(f=>!MODEL.test(f.name))]);say('');return openFile(id)}
+    if(attach){const id=attach;attach=null;const m=models[0];if(!m)throw Error('Choose a 3D model file: GLB, glTF, FBX or OBJ.');await keepFiles(id,[m,...got.filter(f=>!MODEL.test(f.name))]);cloudSave(id);say('');return openFile(id)}
     if(!models.length&&!pics.length&&!auds.length)throw Error(odd.length?`"${odd[0].name}" cannot be previewed. Use GLB, glTF, FBX, OBJ, PNG, JPG, WebP, GIF, SVG, TGA, MP3, WAV, OGG, M4A or ZIP.`:'No model, picture or sound was found in those files.');
     let last=null,lost=false;const base={project:addTo??$('f-proj').value},parts=models.some(m=>!/\.glb$/i.test(m.name)); // pictures picked with such a model are its textures
     for(const m of models){const files=/\.glb$/i.test(m.name)?[m]:[m,...got.filter(f=>!MODEL.test(f.name))];
       const d={id:uid(),name:m.name,kind:'model',size:files.reduce((n,f)=>n+f.blob.size,0),created:Date.now(),state:'pending',...base};
-      if(!await keepFiles(d.id,files))lost=true;if(await write(store.set('files',d)))last=d.id}
-    for(const a of auds){const d={id:uid(),name:a.name,kind:'audio',size:a.blob.size,created:Date.now(),state:'pending',...base};if(!await keepFiles(d.id,[a]))lost=true;if(await write(store.set('files',d)))last=d.id}
+      if(!await keepFiles(d.id,files))lost=true;if(await write(store.set('files',d))){last=d.id;if(d.kind==='model')cloudSave(d.id)}}
+    for(const a of auds){const d={id:uid(),name:a.name,kind:'audio',size:a.blob.size,created:Date.now(),state:'pending',...base};if(!await keepFiles(d.id,[a]))lost=true;if(await write(store.set('files',d))){last=d.id;cloudSave(d.id)}}
     if(!parts)for(const[i,p]of pics.entries()){say(`Saving ${i+1} of ${pics.length}: ${p.name}`);
       const d={id:uid(),name:p.name,kind:/albedo|base_?colou?r|diffuse|normal|rough|metal|_ao|height|emiss|texture|tile|seamless|\.tga$/i.test(p.name)?'texture':'image',size:p.blob.size,created:Date.now(),state:'pending',...base};
       let t;try{t=await thumbOf(p.blob)}catch{throw Error(`"${p.name}" is damaged or is not a picture.`)}
@@ -464,12 +478,12 @@ async function openFile(id){
   if(f.state==='failed'){vmsg(f.error||'This stopped.');$('v-retry').hidden=f.el?!f.el.flow:f.tripo?.stage==='create'||f.tripo?.stage==='model';return}
   if(f.state==='idea'){vmsg(f.req.text);$('v-go').textContent=`Create for about ${elCost(f.req)} ElevenLabs credits`;$('v-go').hidden=!tripo;return}
   try{
-    if(snd){let files=await getFiles(id);if(!files&&f.el?.flow&&tripo){files=[await elFile(f)];await keepFiles(id,files)}if(cur!==id)return;if(!files)return vmsg('This sound was added on another device. Add it again to hear it here.');
+    if(snd){let files=await getFiles(id);if(!files&&f.el?.flow&&tripo){files=[await elFile(f)];await keepFiles(id,files)}if(cur!==id)return;if(!files)return vmsg('This sound is only on the device that added it. Add it again to hear it here.');
       URL.revokeObjectURL(curUrl);$('vaud').src=curUrl=URL.createObjectURL(files[0].blob);$('vaud').hidden=false;vmsg('');return}
     if(is3){
       let files=await getFiles(id);if(cur!==id)return;
       if(!files&&f.tripo?.export&&tripo){files=await fromTripo(f,p=>cur===id&&vmsg('Bringing the model from Tripo… '+p));await keepFiles(id,files);if(cur!==id)return}
-      if(!files)return vmsg('This model was opened on another device or browser, or this browser cleared it. Choose the file again to see it here.',true);
+      if(!files)return vmsg('This model is only on the device that added it, or is still being saved online. Try again in a minute, or choose the file again.',true);
       $('v3').hidden=false;const v=await viewer();v.spin(false);v.play(true);const s=await v.openModel(files);if(cur!==id)return;
       $('v-info').textContent=[num(s.tris,'triangle'),num(s.verts,'vertex','vertices'),num(s.materials,'material'),num(s.textures,'texture'),num(s.clips.length,'animation'),mb(f.size||0)].join(' · ');
       $('v-play').hidden=$('v-clip').hidden=!s.clips.length;$('v-clip').innerHTML=s.clips.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');
@@ -491,7 +505,7 @@ $('v-into').onchange=()=>{const f=data.files.find(x=>x.id===cur);$('v-yes').disa
 $('v-yes').onclick=async()=>{const f=data.files.find(x=>x.id===cur),to=$('v-into').value;if(!f||!to)return;const n={...f,project:to,approvedAt:Date.now()};delete n.state;delete n.error;
   const others=$('v-restbox').hidden||!$('v-rest').checked?[]:mates(f);
   if(await write(store.set('files',n))){$('view').close();for(const o of others)await discard(o);toast('Added to '+pname(to),()=>write(store.set('files',f)))}};
-async function discard(f){if(!await write(store.del('files',f.id)))return false;delete mem[f.id];idb('readwrite',s=>s.delete(f.id)).catch(()=>{});if(f.blob&&assets&&!data.files.some(x=>x.id!==f.id&&x.blob===f.blob))assets.delete(f.blob).catch(e=>console.error(e));return true}
+async function discard(f){if(!await write(store.del('files',f.id)))return false;delete mem[f.id];idb('readwrite',s=>s.delete(f.id)).catch(()=>{});if(db&&f.cloud)for(let i=0;i<f.cloud.n;i++)partDoc(f.id,i).delete().catch(()=>{});if(f.blob&&assets&&!data.files.some(x=>x.id!==f.id&&x.blob===f.blob))assets.delete(f.blob).catch(e=>console.error(e));return true}
 $('v-no').onclick=()=>{if($('v-no').textContent==='Reject')$('v-no').textContent='Tap again to delete it';else dropFile()};
 async function shape(){const s=$('v-shape').value,n=+$('v-rep').value,u=$('vimg').src,three=s==='sphere'||s==='cube';
   $('v-rep').hidden=s==='flat';$('vimg').hidden=s!=='flat';$('tiles').hidden=s!=='tiled';$('v3').hidden=!three;
@@ -766,7 +780,7 @@ async function start(s){
   if(!db){clearTimeout(slow);return useLocal('Online saving is not available here, so this copy is saved in this browser only. Sign in to claude.ai to see your saved work.')}
   const seen=new Set();db.collection('settings').onSnapshot(q=>{const a=q.docs.find(d=>d.id==='agent')?.data()||{};agentApp=a.app||'';agentTask=a.task||'';draw()},console.error);
   for(const k of KINDS)db.collection(k).onSnapshot(q=>{data[k]=q.docs.map(d=>({...d.data(),id:d.id}));seen.add(k);
-    if(seen.size===KINDS.length&&!store){clearTimeout(slow);store=dbStore();$('state').hidden=true;draw();bottom();if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);else if(st.v)openFile(st.v)}else draw()},
+    if(seen.size===KINDS.length&&!store){clearTimeout(slow);store=dbStore();$('state').hidden=true;draw();setTimeout(cloudRest,4000);bottom();if(st.e)openEdit(st.e.k,st.e.x,st.e.isNew,st.e.v);else if(st.v)openFile(st.v)}else draw()},
     e=>{console.error(e);clearTimeout(slow);$('state').hidden=false;$('state').textContent='Your saved work could not be loaded. Close and reopen the page.'});
 }
 const hot=window.claude?.hot;
