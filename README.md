@@ -9,7 +9,9 @@ Two main areas: **Chats** (a general chat plus one per project) and **Workspace*
 - **Projects:** status, next step, link and task progress
 - **Chats:** one per project plus a general one; any message can become a task
 - **Assets:** preview 3D models (GLB, glTF, FBX, OBJ, with animations), images and textures (flat, tiled, on a sphere or cube)
-- **Claude:** answers in Chats, add and update tasks and notes, and review a picture or model view (only in the Claude artifact)
+- **Create:** ElevenLabs makes picture choices and sounds (effects, music, voice lines); the picture you choose becomes a 3D model in Tripo. Nothing is spent without a tap that shows the cost
+- **To review:** everything new waits there until it is approved for a project
+- **Claude:** can suggest pictures and sounds (they wait for a tap), answers in Chats, add and update tasks and notes, and review a picture or model view (only in the Claude artifact)
 - **Search** across everything, **undo** after deleting, and **backup / restore** as text
 
 ## Run it
@@ -26,6 +28,10 @@ To rebuild the 3D library: copy `vendor/entry.js` and `vendor/build.js` to a fol
 - **3D model files:** always kept in the browser of the device that added them.
 
 No personal data is stored in this repository.
+
+## Connectors
+
+Creating assets only works in the Claude artifact, with these connectors in the owner's Claude account, named exactly: `Tripo3d MCP`, `ElevenLabs` and `Tripo Helper`. The helper is `helper/index.mjs`; it passes files along because the page cannot reach other websites, and it accepts only Tripo and ElevenLabs addresses.
 
 ## Adding teammates later
 

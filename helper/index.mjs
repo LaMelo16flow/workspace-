@@ -1,16 +1,17 @@
-// A tiny MCP server with one read-only tool. It passes along pieces of files from Tripo's own
-// addresses, because the workplace page cannot load other websites. It keeps nothing.
+// A tiny MCP server for the workplace page, which cannot reach other websites. It passes along
+// pieces of files from Tripo and ElevenLabs, and puts a chosen picture into a Tripo upload slot.
+// It keeps nothing and knows no passwords or keys: each link it is given already carries its own permission.
 import { Buffer } from 'node:buffer';
 
 const PART = 2 * 1024 * 1024, MAX = 100 * 1024 * 1024;
-const HOSTS = ['tripo3d.ai', 'tripo3d.com'];
+const HOSTS = ['tripo3d.ai', 'tripo3d.com', 'elevenlabsusercontent.com'], STORE = 'tripo-data.s3.us-west-2.amazonaws.com';
 
 export function allowed(raw) {
   let u;
   try { u = new URL(raw) } catch { throw Error('That is not a web address.') }
   const h = u.hostname.toLowerCase();
-  if (u.protocol !== 'https:' || u.port || u.username || u.password || !HOSTS.some(d => h === d || h.endsWith('.' + d)))
-    throw Error('Only https addresses on Tripo are allowed. Got: ' + h);
+  if (u.protocol !== 'https:' || u.port || u.username || u.password || (h !== STORE && !HOSTS.some(d => h === d || h.endsWith('.' + d))))
+    throw Error('Only https addresses on Tripo or ElevenLabs are allowed. Got: ' + h);
   return u;
 }
 
@@ -28,7 +29,7 @@ export async function part({ url, offset = 0, length = PART }, get = fetch) {
     u = allowed(new URL(r.headers.get('location') || '', u).href);
   }
   if (r.status === 416) return { size: Number(r.headers.get('content-range')?.split('/')[1]) || offset, offset, data: '' };
-  if (!r.ok) throw Error(r.status === 403 || r.status === 404 ? 'Tripo says this link has expired or does not exist. Ask for a new one.' : 'Tripo answered with error ' + r.status + '.');
+  if (!r.ok) throw Error(r.status === 403 || r.status === 404 ? 'This link has expired or does not exist. Ask for a new one.' : u.hostname + ' answered with error ' + r.status + '.');
   let size = Number(r.headers.get('content-range')?.split('/')[1]) || 0;
   let skip = r.status === 206 ? 0 : offset; // the server ignored the range
   if (r.status !== 206) size = Number(r.headers.get('content-length')) || 0;
@@ -43,9 +44,28 @@ export async function part({ url, offset = 0, length = PART }, get = fetch) {
   return { size: size || null, offset, type: r.headers.get('content-type') || '', data: Buffer.concat(out).toString('base64') };
 }
 
+export async function putImage({ upload_url, headers = {}, data }, put = fetch) {
+  let u; try { u = new URL(String(upload_url)) } catch { throw Error('That is not a web address.') }
+  if (u.protocol !== 'https:' || u.port || u.username || u.hostname !== STORE || !u.pathname.startsWith('/creation/up/img/')) throw Error('Only a Tripo picture upload link is allowed.');
+  const body = new Uint8Array(Buffer.from(String(data || ''), 'base64'));
+  const jpg = body[0] === 0xff && body[1] === 0xd8, png = body[0] === 0x89 && body[1] === 0x50;
+  if (!jpg && !png) throw Error('Only a JPEG or PNG picture can be sent.');
+  if (body.length > PART) throw Error('The picture is over 2 MB.');
+  const h = {}; for (const [k, v] of Object.entries(headers)) if (/^(content-type|if-none-match|x-amz-meta-owner-user-id)$/i.test(k)) h[k] = String(v);
+  const r = await put(u, { method: 'PUT', headers: h, body, redirect: 'error', signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw Error('Tripo did not accept the picture (error ' + r.status + ').');
+  return { sent: true, size: body.length };
+}
+
+const PUT = {
+  name: 'put_tripo_image', title: 'Send a picture to a Tripo upload slot',
+  description: 'Puts one JPEG or PNG (base64, up to 2 MB) into an upload slot from tripo_create_image_upload_grant, using its upload_url and required_headers. Uses no Tripo credits.',
+  inputSchema: { type: 'object', properties: { upload_url: { type: 'string' }, headers: { type: 'object', additionalProperties: { type: 'string' } }, data: { type: 'string' } }, required: ['upload_url', 'data'] },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+};
 const TOOL = {
-  name: 'get_tripo_file_part', title: 'Get part of a Tripo file',
-  description: 'Returns up to 2 MB of a file from a Tripo (tripo3d.ai or tripo3d.com) download link as base64, starting at offset. size is the full file size in bytes, or null if unknown. Read-only.',
+  name: 'get_tripo_file_part', title: 'Get part of a generated file',
+  description: 'Returns up to 2 MB of a file from a Tripo or ElevenLabs download link as base64, starting at offset. size is the full file size in bytes, or null if unknown. Read-only.',
   inputSchema: { type: 'object', properties: { url: { type: 'string' }, offset: { type: 'integer', minimum: 0 }, length: { type: 'integer', minimum: 1, maximum: PART } }, required: ['url'] },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
 };
@@ -54,17 +74,18 @@ const json = (b, status = 200) => new Response(b === null ? null : JSON.stringif
 async function answer(m) {
   const ok = result => ({ jsonrpc: '2.0', id: m.id, result });
   if (m?.id === undefined) return null; // a notification
-  if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'workplace-helper', version: '1.0.0' } });
+  if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'workplace-helper', version: '1.1.0' } });
   if (m.method === 'ping') return ok({});
-  if (m.method === 'tools/list') return ok({ tools: [TOOL] });
-  if (m.method === 'tools/call' && m.params?.name === TOOL.name) {
-    try { return ok({ content: [{ type: 'text', text: JSON.stringify(await part(m.params.arguments || {})) }] }) }
-    catch (e) { return ok({ isError: true, content: [{ type: 'text', text: e.name === 'TimeoutError' ? 'Tripo took too long to answer.' : e.message }] }) }
+  if (m.method === 'tools/list') return ok({ tools: [TOOL, PUT] });
+  const run = m.method === 'tools/call' && { [TOOL.name]: part, [PUT.name]: putImage }[m.params?.name];
+  if (run) {
+    try { return ok({ content: [{ type: 'text', text: JSON.stringify(await run(m.params.arguments || {})) }] }) }
+    catch (e) { return ok({ isError: true, content: [{ type: 'text', text: e.name === 'TimeoutError' ? 'The other service took too long to answer.' : e.message }] }) }
   }
   return { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Unknown method or tool' } };
 }
 
-// Runs as a Supabase Edge Function in the LC Store project (verify_jwt off: the Tripo-only rule above is what protects it).
+// Runs as a Supabase Edge Function in the LC Store project (verify_jwt off: the fixed list of addresses above is what protects it).
 export const handler = async req => {
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
   let m; try { m = await req.json() } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Bad JSON' } }, 400) }
