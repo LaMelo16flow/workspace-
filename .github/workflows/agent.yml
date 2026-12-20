@@ -1,42 +1,35 @@
 name: Free agent
-# Shared by the owner's public projects. Each one starts it from its own small workflow, agent-start.yml.
-# Only the repository's owner can start it. The AI step has no right to change GitHub; a later step saves its work on a branch.
+# Starts for the owner's issues here whose title begins with "Agent:". It works on any project in agent/projects.mjs, with this repository's keys.
+# The AI step cannot change GitHub. The change comes back as a patch in the issue, and is only put in the project when the owner approves it.
 on:
-  workflow_call:
-    inputs:
-      branch: { type: string, required: true }
-    secrets:
-      NVIDIA_API_KEY: { required: false }
-      OPENROUTER_API_KEY: { required: false }
-      GEMINI_API_KEY: { required: false }
-      CLOUDFLARE_API_TOKEN: { required: false }
-      CLOUDFLARE_ACCOUNT_ID: { required: false }
+  issues: { types: [opened] }
+  issue_comment: { types: [created] }
 jobs:
   work:
     if: github.actor == github.repository_owner && github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Agent:') && !github.event.issue.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency: { group: 'agent-${{ github.event.issue.number }}' }
-    permissions: { contents: write, issues: write, pull-requests: write }
+    permissions: { contents: read, issues: write }
     env:
       NUMBER: ${{ github.event.issue.number }}
-      BASE: ${{ inputs.branch }}
       REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ inputs.branch }}', path: project, persist-credentials: false }
-      - uses: actions/checkout@v4
-        with: { repository: LaMelo16flow/workspace-, ref: main, path: tool, sparse-checkout: agent, persist-credentials: false }
+        with: { path: tool, sparse-checkout: agent, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - id: t
+        run: node tool/agent/prepare.mjs target
+      - uses: actions/checkout@v4
+        with: { repository: 'LaMelo16flow/${{ steps.t.outputs.repo }}', ref: '${{ steps.t.outputs.branch }}', path: project, persist-credentials: false }
       - name: Read the job
         env: { GH_TOKEN: '${{ github.token }}', OWNER: '${{ github.repository_owner }}' }
         run: |
           gh api --method POST "repos/$REPO/issues/$NUMBER/reactions" -f content=eyes >/dev/null || true
           gh api "repos/$REPO/issues/$NUMBER/comments" --paginate | jq -s --arg o "$OWNER" '[add[]? | select(.user.login==$o or .user.login=="github-actions[bot]") | {bot:(.user.type=="Bot"),body}]' > comments.json
           jq -n --slurpfile e "$GITHUB_EVENT_PATH" --slurpfile c comments.json '{issue:($e[0].issue|{title,body}),comments:$c[0]}' > talk.json
-          cd project
-          if git ls-remote --exit-code origin "refs/heads/agent/$NUMBER" >/dev/null; then git fetch -q --depth 1 origin "agent/$NUMBER" && git checkout -q -B "agent/$NUMBER" FETCH_HEAD; else git checkout -q -b "agent/$NUMBER"; fi
+          node tool/agent/prepare.mjs apply
       - name: Do the job with free AIs
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
@@ -45,10 +38,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node tool/agent/run.mjs
-      - name: Save the change and answer
-        env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}' }
+      - name: Answer with the change
+        env: { GH_TOKEN: '${{ github.token }}', PROJECT_NAME: '${{ steps.t.outputs.name }}' }
         run: node tool/agent/save.mjs
       - name: Say that something went wrong
         if: failure()
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh issue comment "$NUMBER" -R "$REPO" -b "The agent stopped because of an error. Write \"try again\" here, or give the job to Claude. [Details]($GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID)"
+        run: gh issue comment "$NUMBER" -R "$REPO" -b "<!-- agent:failed -->The agent stopped because of an error. Write \"try again\" here, or give the job to Claude. [Details]($GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID)"

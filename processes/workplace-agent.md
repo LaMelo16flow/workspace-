@@ -32,10 +32,10 @@ Before deleting something the job does not name, changing a live database, rewri
 
 When the job has `"free": true`, do not do the work yourself. Free AIs on GitHub do it, and you only carry the job and the answer. The owner chose this in the app, and the app says that the job is public on GitHub, so that needs no further yes. Use as few steps as you can: no other files, no checks of your own.
 
-The repository comes from the project's `link`. For `zombie-survival`, a link with `the-last-breath` means the game THE LAST BREATH, else Dead Ground. Attach that repository with push access, clone only this repository with `--depth 1`, and use `agent/courier.mjs` (its first lines explain it).
+Every job is an issue in `LaMelo16flow/workspace-`, which holds the keys; the free agent works on the project named in it. The project name comes from the project's `link`: `workspace-` is My workplace, `Primal-Bond` Primal Bond, `AI-BATTLE-ROYAL` AI-BATTLE-ROYAL, and `zombie-survival` THE LAST BREATH when the link has `the-last-breath`, else Dead Ground. Clone only `workspace-` with `--depth 1` and use `agent/courier.mjs` (its first lines explain it). For `merge`, also attach the project's repository with push access.
 
-- `job.act` is missing: write the text to a file, `start` it, save `{"job":{"state":"working","step":"A free AI is working","number":<number>}}`, then `wait`, and again while it says `working`, at most 5 times
+- `job.act` is missing: write the text to a file, `start` it with the project name, save `{"job":{"state":"working","step":"A free AI is working","number":<number>,"hub":true}}`, then `wait`, and again while it says `working`, at most 5 times
 - `job.act` is `reply`: the same with `reply` and `job.number`
-- `job.act` is `merge`: the owner approved the change in the app. `merge` it with `job.number` and `job.base`, then `done`. If it does not fit any more, say so with `failed`
+- `job.act` is `merge`: the owner approved the change in the app. `merge` it with `job.number`, then `done`. If it does not fit any more, say so with `failed`. An older job without `hub` lives in the project's own repository on the branch `agent/<number>`: put it in with `gh api repos/LaMelo16flow/<repo>/merges -f base=<job.base> -f head=agent/<number>`, then close that issue
 
-Then write the answer into `job`: `result` (the `text`, made simple), `number`, `by`, and when there is a `branch`: `base`, `files`, `diff`. States: `done` and `question` stay as they are; everything else becomes `failed`, with `result` saying why and that **Give to agent** lets Claude do it. Never merge without `act: "merge"`.
+Then write the answer into `job`: `result` (the `text`, made simple), `number`, `by`, and when there are `files`: `files`, `diff`. States: `done` and `question` stay as they are; everything else becomes `failed`, with `result` saying why and that **Give to agent** lets Claude do it. Never merge without `act: "merge"`.

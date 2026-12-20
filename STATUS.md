@@ -35,7 +35,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - On Windows, the version to use is the Claude one, opened in a browser or installed with **Install on this PC** in the Claude desktop app. The `.exe` from GitHub keeps separate data
 - Agent in the `.exe` (1.3.0): "Give to agent" opens a Claude chat in the browser with the job written, and the answer stays in that chat
 - Free AI in the `.exe` (1.3.0): "Ask free AI" uses OpenRouter. It only uses models that cost nothing, switches when one is busy, and offers Claude when none answers. Free models may keep what they are sent, so no private shop data there
-- Free agent on GitHub: an issue titled "Agent: ..." by the owner starts it, in `workspace-`, `Primal-Bond`, `zombie-survival` and `AI-BATTLE-ROYAL`. The code is in `agent/` and `.github/workflows/agent.yml` here; each project has a small `agent-start.yml`. It only uses free AIs, cannot run commands or delete files, and offers its change for approval. Not in LC Store: free AIs may keep what they read
+- Free agent: always runs here in `workspace-`, with this repository's keys, and works on any project in `agent/projects.mjs` (all but LC Store, whose code is private). A job is an issue here titled "Agent: ..." with a Project field. The change comes back as a patch in the issue and goes into the project only when the owner approves it in My workplace (`agent/courier.mjs merge`). It cannot run commands, delete files or touch `.github`
 - The Claude version starts the free agent, shows its change and approves it, without leaving the app. "My workplace agent" carries the job with `agent/courier.mjs`, which uses a little of the owner's Claude limit
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
 - Website is online. It opens empty and cannot sign in to these services
@@ -52,7 +52,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
-4. Free agent: works with a real AI in `AI-BATTLE-ROYAL` since 2026-12-19, and made its first real change there (issue #2, waiting for the owner's approval). Owner: save a free key in `Primal-Bond`, `zombie-survival` and `workspace-` too, then try a small real change. Names: `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID` (no billing on the Gemini project)
+4. Free agent: the key saved here (`NVIDIA_API_KEY`) serves every project since 2026-12-20. Not yet tested with a real AI in this setup; the first real job is the test. Older job AI-BATTLE-ROYAL #2 still waits for approval in its own repository
 
 ## Good to know
 
@@ -65,6 +65,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Free agent runs only here, with one key for every project |
 | 2026-12-19 | Free agent started, answered and approved inside the app |
 | 2026-12-19 | Free agent on GitHub |
 | 2026-12-19 | 1.3.0: the Windows app has the agent and free AIs that switch by themselves |
