@@ -65,6 +65,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Agent task: when a run starts without a message id, it takes the oldest waiting job instead of stopping |
 | 2026-12-20 | Free agent runs only here, with one key for every project |
 | 2026-12-19 | Free agent started, answered and approved inside the app |
 | 2026-12-19 | Free agent on GitHub |
