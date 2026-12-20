@@ -52,7 +52,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
-4. Free agent: the key saved here (`NVIDIA_API_KEY`) serves every project since 2026-12-20. Not yet tested with a real AI in this setup; the first real job is the test. Older job AI-BATTLE-ROYAL #2 still waits for approval in its own repository
+4. Free agent: the key saved here (`NVIDIA_API_KEY`) serves every project since 2026-12-20. Tested with a real AI on Primal Bond (question only, issue #2). Older job AI-BATTLE-ROYAL #2 still waits for approval in its own repository
 
 ## Good to know
 
