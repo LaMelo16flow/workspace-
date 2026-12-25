@@ -22,7 +22,7 @@ const claude = `https://claude.ai/new?q=${encodeURIComponent(`In my project ${PR
 const help = ` [Give it to Claude](${claude}), or write "try again" here`;
 const keys = `| Free AI | Make a key | Save it with the name |\n|---|---|---|\n| NVIDIA, the largest limit | https://build.nvidia.com/settings/api-keys | \`NVIDIA_API_KEY\` |\n| Gemini (do not link billing) | https://aistudio.google.com/apikey | \`GEMINI_API_KEY\` |\n| OpenRouter | https://openrouter.ai/settings/keys | \`OPENROUTER_API_KEY\` |\n\nSave them at https://github.com/${REPO}/settings/secrets/actions/new`;
 const say = {
-  done: r.text || 'Done.', question: `**I need an answer first:** ${r.text}\n\nWrite it here and I continue.`,
+  done: r.text || 'Done.', question: `**I need an answer first:** ${r.text}\n\nWrite it here and I continue.${r.options?.length ? `\n\n${r.options.map(o => '- ' + o).join('\n')}\n<!-- options:${Buffer.from(JSON.stringify(r.options)).toString('base64')} -->` : ''}`,
   broken: `${r.text}\n\n**Do not approve this yet.** Part of the code is broken: ${(r.bad || []).join('; ').slice(0, 800)}\n\n${help.trim()}.`,
   big: `The change is too large for the free agent to hand over.${help}.`,
   long: `I did not finish in the turns I have.${help} to continue.`, busy: `All free AIs are busy now.${help} in a few minutes.`,
