@@ -1,7 +1,7 @@
 # Status
 
 Read this first. It says what is done and what is next, so nothing needs checking again.
-Last updated: 2026-12-24, Windows app 1.7.0.
+Last updated: 2026-12-24, Windows app 1.8.0.
 
 ## Where things are
 
@@ -45,8 +45,13 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Free making (1.6.0, website; in the Windows app for sounds and 3D when those services are not connected): pictures (FLUX.1 schnell), sounds and music (Stable Audio 3) and 3D shapes without colours (Space frogleo/Image-to-3D), called straight from the device with no key. Real calls worked on 2026-12-24. Guests get only a few runs a day per internet address, so the website also has "Continue with Hugging Face" (the Space's own sign-in, `hf_oauth` in `website/README.md`), which should count runs on the owner's account; not confirmed with a real account yet. The free amount is small, and these public services can stop without notice. The licence of the 3D shape service is not stated, so treat its shapes as drafts. TRELLIS (coloured 3D) was tried and refused for its quota
 - Order for a new thing in a game (1.7.0, website and Windows app): concept picture, then 3D model, then in the game. The owner decides at each step: change the words and make new ones, make the 3D again, or send one forward. Nothing is rejected by itself. "Put it in the game" (in a 3D model's window) asks what it is, where and what it does, puts the GLB and its picture on the branch `workplace/asset-<name>` of the game, and starts a Game dev job whose body names that branch ("### Files branch"). Models go to `models/workplace/` (Primal Bond), `assets/props/` (THE LAST BREATH) or `models/`
 - Follow-up jobs add only the agent's own change to the newest version of the game (`agent/prepare.mjs`, fixed 2026-12-24)
+- Painted 3D (1.8.0): `src/paint3d.js` paints the free grey shape with its picture on the device in about a second: finds the camera angle, projects the picture, mirrors or softly fills the hidden side. No match means it stays grey. About 1.3 MB per model
+- Pictures switch by themselves (1.8.0): FLUX, then Pollinations (no account at all), then Z-Image. The agent's own pictures also fall back to Pollinations
+- Guests (1.8.0): without any sign-in the prompt box offers pictures, a sound or a task. Connect shows one step at a time
+- First page (1.8.0): what waits for the owner, then projects with a cover (`COVER` in index.html) and the next step read from each game's STATUS.md
+- Notifications (1.8.0, website): the agent's workflow sends Web Push itself (`agent/push.mjs`) with the secret `AGENT_PUSH`, one device at a time. On iPhone the app must be on the Home Screen. Encryption and signature were checked; not yet received on a real phone
 - Projects (1.5.0): the five projects are added by themselves, each with its work, tasks, notes, assets, chat and a Documents tab that shows `design/` and `docs/` from GitHub, with mockups that can be tried
-- Mr. Mak Workspace 0.6.6 was compared on 2026-12-24, and the owner's reference video is in `knowledge/dream-game-video.md`. Ideas not built yet: phone notifications when a job ends, a cover and progress on project cards
+- Mr. Mak Workspace 0.6.6 was compared on 2026-12-24, and the owner's reference video is in `knowledge/dream-game-video.md`.
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
 - Website is online and keeps its data in that browser
 
@@ -78,6 +83,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 | Date | Change |
 |---|---|
 | 2026-12-20 | Agent task: when a run starts without a message id, it takes the oldest waiting job instead of stopping |
+| 2026-12-25 | 1.8.0: painted 3D, pictures that switch service, start without sign-in, new first page, notifications |
 | 2026-12-24 | 1.7.0: picture, 3D model, in the game, with a choice at each step; make again with changed words |
 | 2026-12-24 | 1.6.1: Continue with Hugging Face, for more free pictures, sounds and 3D |
 | 2026-12-24 | 1.6.0: GitHub without copying a key, free pictures, sounds and 3D shapes on the website, one-tap paste for other keys |

@@ -41,3 +41,4 @@ const say = {
 }[r.state];
 fs.writeFileSync('answer.md', `<!-- agent:${r.state} -->\n` + say + where + (r.by ? `\n\n<sub>Free AI used: ${r.by}</sub>` : ''));
 sh('gh', ['issue', 'comment', NUMBER, '-R', REPO, '-F', 'answer.md']);
+if (process.env.AGENT_PUSH) try { const { push } = await import('./push.mjs'); console.log('Notification:', await push(process.env.AGENT_PUSH, { title: PROJECT_NAME, body: ({ done: r.files?.length ? 'A change is ready to check. ' : 'Done. ', question: 'The agent has a question: ' }[r.state] || 'The agent stopped. Open the app to see why. ') + (['done', 'question'].includes(r.state) ? String(r.text || '').slice(0, 140) : ''), tag: 'job-' + NUMBER })) } catch (e) { console.log('No notification:', e.message) }

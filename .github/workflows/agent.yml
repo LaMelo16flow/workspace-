@@ -41,7 +41,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node tool/agent/run.mjs
       - name: Answer with the change
-        env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}', PROJECT_NAME: '${{ steps.t.outputs.name }}', PROJECT_REPO: '${{ steps.t.outputs.repo }}', PROJECT_BRANCH: '${{ steps.t.outputs.branch }}', AGENT_GITHUB_TOKEN: '${{ secrets.AGENT_GITHUB_TOKEN }}', AGENT_APP: '${{ secrets.AGENT_APP }}' }
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}', PROJECT_NAME: '${{ steps.t.outputs.name }}', PROJECT_REPO: '${{ steps.t.outputs.repo }}', PROJECT_BRANCH: '${{ steps.t.outputs.branch }}', AGENT_GITHUB_TOKEN: '${{ secrets.AGENT_GITHUB_TOKEN }}', AGENT_APP: '${{ secrets.AGENT_APP }}', AGENT_PUSH: '${{ secrets.AGENT_PUSH }}' }
         run: node tool/agent/save.mjs
       - name: Say that something went wrong
         if: failure()
