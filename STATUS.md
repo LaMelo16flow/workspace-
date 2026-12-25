@@ -1,7 +1,7 @@
 # Status
 
 Read this first. It says what is done and what is next, so nothing needs checking again.
-Last updated: 2026-12-24, Windows app 1.9.0.
+Last updated: 2026-12-25, Windows app 1.10.0.
 
 ## Where things are
 
@@ -53,6 +53,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Moving 3D (1.9.0): `rig()` in `src/paint3d.js` finds legs, arms, head and tail in a shape and makes a skeleton with the clips idle, walk, run, slash, hurt, on the device. Checked on a two-legged hound, a four-legged stag and a robed person (it glides). Shapes with wings or without legs only sway or hop
 - In the game without code (1.9.0): a game with `models/workplace/places.json` (Primal Bond 0.37) is offered as a form: thing, peaceful or enemy, where, size. The app makes one commit on `workplace/asset-<name>` (model, picture, line in `list.json`), and approving merges it. "Take it out of the game" removes it. Other games still use the free agent
 - Try it and Play (1.9.0): opens any version of Primal Bond from GitHub through rawcdn.githack.com (jsDelivr refuses it: over 50 MB) in a sandboxed frame that cannot see the app's keys. Nothing is saved there
+- THE LAST BREATH has the same form, Try it and Play (1.10.0): 14 places in Ashford County, branch `the-last-breath`. It is played with the phone sideways. Each approved creation there also builds a new Windows preview
+- Not checked for real: saving to GitHub from the app. The tests use a pretend GitHub, and Claude's own connection refuses those write calls. The first save by the owner is the check
 - Projects (1.5.0): the five projects are added by themselves, each with its work, tasks, notes, assets, chat and a Documents tab that shows `design/` and `docs/` from GitHub, with mockups that can be tried
 - Mr. Mak Workspace 0.6.6 was compared on 2026-12-24, and the owner's reference video is in `knowledge/dream-game-video.md`.
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
@@ -86,6 +88,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 | Date | Change |
 |---|---|
 | 2026-12-20 | Agent task: when a run starts without a message id, it takes the oldest waiting job instead of stopping |
+| 2026-12-25 | 1.10.0: THE LAST BREATH takes creations in seconds too, with Try it and Play |
 | 2026-12-25 | 1.9.0: creatures that move, into Primal Bond in seconds, try and play on the phone |
 | 2026-12-25 | 1.8.1: waits for the slower picture service instead of stopping |
 | 2026-12-25 | 1.8.0: painted 3D, pictures that switch service, start without sign-in, new first page, notifications |
