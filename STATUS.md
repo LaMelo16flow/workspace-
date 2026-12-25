@@ -64,11 +64,11 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 
 ## Next
 
-1. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
+1. Owner: on the website, open Connect: Continue with Google, GitHub and Hugging Face. All were tested with pretend services only; a first real job, and a first real model put in a game, are still to do
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
 4. Free agent: the key saved here (`NVIDIA_API_KEY`) serves every project since 2026-12-20. Tested with a real AI on Primal Bond (question only, issue #2). Older job AI-BATTLE-ROYAL #2 still waits for approval in its own repository
-5. Owner: on the website, open Connect: Continue with Google, GitHub and Hugging Face. All were tested with pretend services only; a first real job, and a first real model put in a game, are still to do
+5. Owner: install the Windows app on a PC, press Connections, sign in to each service, create one picture
 6. Pull request #1 (Windows redesign, paid AI keys) is open and was not merged: decide if it is still wanted
 
 ## Good to know
