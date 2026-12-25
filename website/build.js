@@ -8,7 +8,8 @@ const swap = (s, a, b) => { if (s.split(a).length !== 2) throw Error('Not found 
 let js = swap(code, "script('vendor/three-bundle.js')", `script('https://cdn.jsdelivr.net/gh/LaMelo16flow/workspace-@${LIB}/vendor/three-bundle.js','${hash(lib)}')`);
 js = swap(swap(js, 'script=u=>new', 'script=(u,sum)=>new'), 's.src=u;', "s.src=u;if(sum){s.integrity=sum;s.crossOrigin='anonymous'}");
 js = swap(js, "script('src/viewer3d.js')", "script('viewer3d.js')");
-js = swap(js, "script('vendor/seal.js')", "script('seal.js')");
+const SEAL = '932a562a66580f0919bd1a31659e43dcaaeb9d1f'; // the commit that holds vendor/seal.js
+js = swap(js, "script('vendor/seal.js')", `script('https://cdn.jsdelivr.net/gh/LaMelo16flow/workspace-@${SEAL}/vendor/seal.js','${hash(fs.readFileSync(path.join(root, 'vendor/seal.js')))}')`);
 js = transformSync(js, { minify: true, charset: 'utf8', target: 'es2022' }).code;
 const app = path.join(__dirname, 'app.js'), commit = process.argv[2];
 if (!commit) { fs.writeFileSync(app, js); console.log('Wrote website/app.js. Commit and push it, then run this again with that commit.'); process.exit() }
@@ -17,5 +18,4 @@ const load = `<script src="https://cdn.jsdelivr.net/gh/LaMelo16flow/workspace-@$
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), swap(html, all, load));
 fs.copyFileSync(path.join(root, 'src/viewer3d.js'), path.join(out, 'viewer3d.js'));
-fs.copyFileSync(path.join(root, 'vendor/seal.js'), path.join(out, 'seal.js'));
 for (const f of ['README.md', 'oauth-client.json']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
