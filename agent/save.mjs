@@ -20,7 +20,7 @@ if (r.files?.length) {
     sh('git', ['-C', 'project', '-c', 'http.https://github.com/.extraheader=AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + AGENT_GITHUB_TOKEN).toString('base64'), 'push', '-qf', `https://github.com/LaMelo16flow/${PROJECT_REPO}.git`, 'HEAD:refs/heads/' + own]);
     pushed = true; sh('git', ['-C', 'project', 'reset', '-q', '--soft', 'HEAD~1']);
   } catch (e) { console.log('Could not save the branch:', String(e.message).split('\n')[0]) }
-  const patch = sh('git', ['-C', 'project', 'diff', '--cached', '--binary', '--', '.', ':!*.png', ':!*.jpg', ':!*.jpeg', ':!*.webp']), pictures = r.files.filter(f => /\.(png|jpe?g|webp)$/i.test(f));
+  const patch = sh('git', ['-C', 'project', 'diff', '--cached', '--binary', '--', '.', ':!*.png', ':!*.jpg', ':!*.jpeg', ':!*.webp', ':!*.glb', ':!*.wav', ':!*.mp3']), pictures = r.files.filter(f => /\.(png|jpe?g|webp)$/i.test(f));
   if (patch.length > 30000 && !pushed) { r.state = 'big'; r.files = [] }
   else { const fence = '~'.repeat(Math.max(4, ...[...patch.matchAll(/~+/g)].map(m => m[0].length + 1)));
     where = `\n\n**Nothing is in ${PROJECT_NAME} yet.** Approve it in My workplace.` + (pictures.length ? (pushed ? `\n\n${pictures.map(f => `![${f}](https://raw.githubusercontent.com/LaMelo16flow/${PROJECT_REPO}/${own}/${f.split('/').map(encodeURIComponent).join('/')})`).join('\n')}` : `\n\nThe pictures could not be kept: connect GitHub in My workplace (Connect), then write "try again".`) : '')

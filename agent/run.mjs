@@ -72,7 +72,7 @@ const guide = guides.map(g => { try { return `## Guide: ${g}\n` + fs.readFileSyn
 const KIND_RULES = {
   design: `This is a DESIGN job. Put everything in design/<short-name>/: concept pictures made with the picture tool (at most 4), a screen mockup as one self-contained HTML file with no outside links when screens are asked for, clickable with a thumb on a phone, and README.md as the design document (what it is, look, colors with hex codes, shapes, the pictures, and for screens a specification: every icon, state, button and rule the game code will need). Change no game code.`,
   documentation: `This is a DOCUMENTATION job. Write or update Markdown files under docs/ (or the project's existing docs folder) from what the project really contains. Never invent features or lore that are not in the files or the job. Change no game code.`,
-}[KIND] || `This is a GAME DEV job: change the game's code and files.`;
+}[KIND] || `This is a GAME DEV job: change the game's code and files.` + (/### files branch/.test(job) ? ` A new 3D model was made for this job and its file is already in the project. Find how the game loads its other models of the same kind, and load, place and size this one in the same way, with the behavior the owner asks for. Give it a sensible real height, put its feet on the ground, and reuse the movements and AI the game already has. It has no skeleton and no colors, so give it a fitting material color when the game allows, and move it as one piece. If the owner did not say what it is, where it goes or what it does, use question first.` : '');
 let pics = 0;
 const tools = [
   tool('search', 'Finds exact text in the project. Returns file, line number and line.', { text: S, in: { type: 'string', description: 'Optional folder or file' } }, ['text']),
@@ -101,7 +101,7 @@ const run = {
 const changed = () => git('status', '--porcelain', '-uall').split('\n').filter(Boolean).map(l => l.slice(3).replace(/^"|"$/g, ''));
 function check() { // catches broken files; it does not prove that the project works
   const bad = [], js = (name, code) => { const go = type => spawnSync(process.execPath, ['--check', '--input-type=' + type, '-'], { input: code, encoding: 'utf8' }), a = go('module'); if (a.status && go('commonjs').status) bad.push(name + ': ' + a.stderr.split('\n').filter(Boolean).slice(0, 5).join(' | ')) };
-  for (const f of changed()) { const p = path.join(root, f); if (!fs.existsSync(p) || /\.(png|jpe?g|webp)$/i.test(f)) continue; const t = fs.readFileSync(p, 'utf8');
+  for (const f of changed()) { const p = path.join(root, f); if (!fs.existsSync(p) || /\.(png|jpe?g|webp|glb|wav|mp3)$/i.test(f)) continue; const t = fs.readFileSync(p, 'utf8');
     if (/\.(m|c)?js$/.test(f)) js(f, t); else if (/\.json$/.test(f)) { try { JSON.parse(t) } catch (e) { bad.push(f + ': ' + e.message) } }
     else if (/\.html$/.test(f)) for (const m of t.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type=["'](?:importmap|application|text\/template))[^>]*>([\s\S]*?)<\/script>/g)) js(f, m[1]) }
   return bad;

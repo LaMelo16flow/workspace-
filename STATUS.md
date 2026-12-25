@@ -1,7 +1,7 @@
 # Status
 
 Read this first. It says what is done and what is next, so nothing needs checking again.
-Last updated: 2026-12-24, Windows app 1.6.1.
+Last updated: 2026-12-24, Windows app 1.7.0.
 
 ## Where things are
 
@@ -43,6 +43,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Connect (1.5.0): "Continue with Google" uses OpenRouter's own sign-in (PKCE) and the key comes back by itself. After the GitHub key is pasted once, the app looks which keys workspace- has and saves `AGENT_GITHUB_TOKEN` and `OPENROUTER_API_KEY` there, encrypted (`vendor/seal.js`). The GitHub key needs Contents, Issues and Secrets, Read and write. NVIDIA and Gemini keys must still be copied by the owner: those sites do not hand them to other apps
 - Continue with GitHub (1.6.0, website only): GitHub makes a private app named "My workplace LaMelo xxxx" for that device (manifest flow), the owner picks the repositories, and nothing is copied. The app's key stays on the device and in the secret `AGENT_APP`; it gives passes of one hour. Pasting a key still works, and is the way in the Windows app. `agent.yml` accepts jobs from the owner or from such an app only
 - Free making (1.6.0, website; in the Windows app for sounds and 3D when those services are not connected): pictures (FLUX.1 schnell), sounds and music (Stable Audio 3) and 3D shapes without colours (Space frogleo/Image-to-3D), called straight from the device with no key. Real calls worked on 2026-12-24. Guests get only a few runs a day per internet address, so the website also has "Continue with Hugging Face" (the Space's own sign-in, `hf_oauth` in `website/README.md`), which should count runs on the owner's account; not confirmed with a real account yet. The free amount is small, and these public services can stop without notice. The licence of the 3D shape service is not stated, so treat its shapes as drafts. TRELLIS (coloured 3D) was tried and refused for its quota
+- Order for a new thing in a game (1.7.0, website and Windows app): concept picture, then 3D model, then in the game. The owner decides at each step: change the words and make new ones, make the 3D again, or send one forward. Nothing is rejected by itself. "Put it in the game" (in a 3D model's window) asks what it is, where and what it does, puts the GLB and its picture on the branch `workplace/asset-<name>` of the game, and starts a Game dev job whose body names that branch ("### Files branch"). Models go to `models/workplace/` (Primal Bond), `assets/props/` (THE LAST BREATH) or `models/`
+- Follow-up jobs add only the agent's own change to the newest version of the game (`agent/prepare.mjs`, fixed 2026-12-24)
 - Projects (1.5.0): the five projects are added by themselves, each with its work, tasks, notes, assets, chat and a Documents tab that shows `design/` and `docs/` from GitHub, with mockups that can be tried
 - Mr. Mak Workspace 0.6.6 was compared on 2026-12-24, and the owner's reference video is in `knowledge/dream-game-video.md`. Ideas not built yet: phone notifications when a job ends, a cover and progress on project cards
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
@@ -61,7 +63,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
 4. Free agent: the key saved here (`NVIDIA_API_KEY`) serves every project since 2026-12-20. Tested with a real AI on Primal Bond (question only, issue #2). Older job AI-BATTLE-ROYAL #2 still waits for approval in its own repository
-5. Owner: on the website, open Connect: Continue with Google, GitHub and Hugging Face. All were tested with pretend services only; a first real design job is still to do
+5. Owner: on the website, open Connect: Continue with Google, GitHub and Hugging Face. All were tested with pretend services only; a first real job, and a first real model put in a game, are still to do
 6. Pull request #1 (Windows redesign, paid AI keys) is open and was not merged: decide if it is still wanted
 
 ## Good to know
@@ -76,6 +78,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 | Date | Change |
 |---|---|
 | 2026-12-20 | Agent task: when a run starts without a message id, it takes the oldest waiting job instead of stopping |
+| 2026-12-24 | 1.7.0: picture, 3D model, in the game, with a choice at each step; make again with changed words |
 | 2026-12-24 | 1.6.1: Continue with Hugging Face, for more free pictures, sounds and 3D |
 | 2026-12-24 | 1.6.0: GitHub without copying a key, free pictures, sounds and 3D shapes on the website, one-tap paste for other keys |
 | 2026-12-24 | 1.5.0: Continue with Google, keys found and saved by themselves, one prompt box that asks questions, Documents tab, lessons from the reference video |
