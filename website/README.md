@@ -6,6 +6,8 @@ colorTo: gray
 sdk: static
 app_file: index.html
 header: mini
+hf_oauth: true
+hf_oauth_expiration_minutes: 43200
 short_description: Tasks, notes, projects and game assets in one place
 ---
 
