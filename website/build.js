@@ -8,7 +8,7 @@ const swap = (s, a, b) => { if (s.split(a).length !== 2) throw Error('Not found 
 let js = swap(code, "script('vendor/three-bundle.js')", `script('https://cdn.jsdelivr.net/gh/LaMelo16flow/workspace-@${LIB}/vendor/three-bundle.js','${hash(lib)}')`);
 js = swap(swap(js, 'script=u=>new', 'script=(u,sum)=>new'), 's.src=u;', "s.src=u;if(sum){s.integrity=sum;s.crossOrigin='anonymous'}");
 js = swap(js, "script('src/viewer3d.js')", "script('viewer3d.js')");
-const SEAL = 'fc661bffea5fa9580105d346d3afae2658c39539'; // the commit that holds seal.js, paint3d.js and the icons
+const SEAL = '9bfce61bf2dcc4414dbe9d7fc9fa837f5a6db149'; // the commit that holds seal.js, paint3d.js and the icons
 js = swap(js, "script('vendor/seal.js')", `script('https://cdn.jsdelivr.net/gh/LaMelo16flow/workspace-@${SEAL}/vendor/seal.js','${hash(fs.readFileSync(path.join(root, 'vendor/seal.js')))}')`);
 js = swap(js, "script('src/paint3d.js')", `script('https://cdn.jsdelivr.net/gh/LaMelo16flow/workspace-@${SEAL}/src/paint3d.js','${hash(fs.readFileSync(path.join(root, 'src/paint3d.js')))}')`);
 js = transformSync(js, { minify: true, charset: 'utf8', target: 'es2022' }).code;
