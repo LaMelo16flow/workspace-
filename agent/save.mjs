@@ -2,11 +2,21 @@
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 const r = JSON.parse(fs.readFileSync('result.json', 'utf8')), { NUMBER, REPO, PROJECT_NAME } = process.env, sh = (c, a, o) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 5e7, ...o });
 let where = '';
+const { PROJECT_REPO, PROJECT_BRANCH, AGENT_GITHUB_TOKEN } = process.env, own = `agent/workplace-${NUMBER}`;
 if (r.files?.length) {
-  sh('git', ['-C', 'project', 'add', '-A']); const patch = sh('git', ['-C', 'project', 'diff', '--cached', '--binary']);
-  if (patch.length > 30000) { r.state = 'big'; r.files = [] }
+  sh('git', ['-C', 'project', 'add', '-A']);
+  let pushed = false; // with the owner's key the change waits on its own branch of the project, pictures included
+  if (AGENT_GITHUB_TOKEN && PROJECT_REPO) try {
+    sh('git', ['-C', 'project', '-c', 'user.name=Free agent', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-qm', `Free agent: ${String(process.env.TITLE || '').replace(/^Agent:\s*/, '').slice(0, 100)} (workspace-#${NUMBER})`]);
+    sh('git', ['-C', 'project', '-c', 'http.https://github.com/.extraheader=AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + AGENT_GITHUB_TOKEN).toString('base64'), 'push', '-qf', `https://github.com/LaMelo16flow/${PROJECT_REPO}.git`, 'HEAD:refs/heads/' + own]);
+    pushed = true; sh('git', ['-C', 'project', 'reset', '-q', '--soft', 'HEAD~1']);
+  } catch (e) { console.log('Could not save the branch:', String(e.message).split('\n')[0]) }
+  const patch = sh('git', ['-C', 'project', 'diff', '--cached', '--binary', '--', '.', ':!*.png', ':!*.jpg', ':!*.jpeg', ':!*.webp']), pictures = r.files.filter(f => /\.(png|jpe?g|webp)$/i.test(f));
+  if (patch.length > 30000 && !pushed) { r.state = 'big'; r.files = [] }
   else { const fence = '~'.repeat(Math.max(4, ...[...patch.matchAll(/~+/g)].map(m => m[0].length + 1)));
-    where = `\n\n**Nothing is in ${PROJECT_NAME} yet.** Approve it in My workplace.\n\n<details><summary>The change</summary>\n\n${fence}diff\n${patch.slice(0, 12000)}\n${fence}\n</details>\n\nOnly checked for broken code; the project was not run.\n<!-- patch:${Buffer.from(patch).toString('base64')} -->`; }
+    where = `\n\n**Nothing is in ${PROJECT_NAME} yet.** Approve it in My workplace.` + (pictures.length ? (pushed ? `\n\n${pictures.map(f => `![${f}](https://raw.githubusercontent.com/LaMelo16flow/${PROJECT_REPO}/${own}/${f.split('/').map(encodeURIComponent).join('/')})`).join('\n')}` : `\n\nThe pictures could not be kept: save your GitHub key as the secret \`AGENT_GITHUB_TOKEN\` here, then write "try again".`) : '')
+      + (patch.length <= 30000 ? `\n\n<details><summary>The change</summary>\n\n${fence}diff\n${patch.slice(0, 12000)}\n${fence}\n</details>\n<!-- patch:${Buffer.from(patch).toString('base64')} -->` : '')
+      + `\n\nOnly checked for broken code; the project was not run.` + (pushed ? `\n<!-- branch:${PROJECT_REPO}:${own}:${PROJECT_BRANCH} -->` : ''); }
 }
 const claude = `https://claude.ai/new?q=${encodeURIComponent(`In my project ${PROJECT_NAME}, do the job in https://github.com/${REPO}/issues/${NUMBER}. The free agent could not finish it. Read CLAUDE.md and STATUS.md of that project first.`)}`;
 const help = ` [Give it to Claude](${claude}), or write "try again" here`;

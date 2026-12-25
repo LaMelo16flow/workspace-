@@ -11,6 +11,12 @@ body:
       label: Project
       options: [My workplace, Primal Bond, THE LAST BREATH, Dead Ground, AI-BATTLE-ROYAL]
     validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Game dev, Design, Documentation]
+    validations: { required: true }
   - type: textarea
     id: job
     attributes:

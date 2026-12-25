@@ -34,7 +34,7 @@ When the job has `"free": true`, do not do the work yourself. Free AIs on GitHub
 
 Every job is an issue in `LaMelo16flow/workspace-`, which holds the keys; the free agent works on the project named in it. The project name comes from the project's `link`: `workspace-` is My workplace, `Primal-Bond` Primal Bond, `AI-BATTLE-ROYAL` AI-BATTLE-ROYAL, and `zombie-survival` THE LAST BREATH when the link has `the-last-breath`, else Dead Ground. Clone only `workspace-` with `--depth 1` and use `agent/courier.mjs` (its first lines explain it). For `merge`, also attach the project's repository with push access.
 
-- `job.act` is missing: write the text to a file, `start` it with the project name, save `{"job":{"state":"working","step":"A free AI is working","number":<number>,"hub":true}}`, then `wait`, and again while it says `working`, at most 5 times
+- `job.act` is missing: write the text to a file, `start` it with the project name and `job.kind` (Game dev, Design or Documentation), save `{"job":{"state":"working","step":"A free AI is working","number":<number>,"hub":true}}`, then `wait`, and again while it says `working`, at most 5 times
 - `job.act` is `reply`: the same with `reply` and `job.number`
 - `job.act` is `merge`: the owner approved the change in the app. `merge` it with `job.number`, then `done`. If it does not fit any more, say so with `failed`. An older job without `hub` lives in the project's own repository on the branch `agent/<number>`: put it in with `gh api repos/LaMelo16flow/<repo>/merges -f base=<job.base> -f head=agent/<number>`, then close that issue
 

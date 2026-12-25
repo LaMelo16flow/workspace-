@@ -1,6 +1,6 @@
 // Carries a job from My workplace to the free agent and brings the answer back. Needs gh, and git with push access for "merge".
 // Every job is an issue in LaMelo16flow/workspace-, which holds the keys; the project is named in it.
-//   node agent/courier.mjs start <project> <job file>   opens the job, prints its number. Projects: see agent/projects.mjs
+//   node agent/courier.mjs start <project> <job file> [kind]   kind: Game dev (default), Design or Documentation; opens the job, prints its number. Projects: see agent/projects.mjs
 //   node agent/courier.mjs reply <number> <text file>   answers a question or asks for more
 //   node agent/courier.mjs wait  <number>               waits up to 9 minutes, prints JSON; run it again while state is "working"
 //   node agent/courier.mjs merge <number>               puts the approved change in the project
@@ -12,7 +12,7 @@ const bot = c => c.user.login === 'github-actions[bot]', filesOf = p => [...p.ma
 if (what === 'start') {
   if (!PROJECTS[a]) throw Error('Unknown project. Use one of: ' + Object.keys(PROJECTS).join(', '));
   const job = fs.readFileSync(b, 'utf8').trim().slice(0, 8000);
-  console.log(gh(R + '/issues', { title: 'Agent: ' + job.replace(/\s+/g, ' ').slice(0, 90), body: `### Project\n\n${a}\n\n### Job\n\n${job}` }).number);
+  console.log(gh(R + '/issues', { title: 'Agent: ' + job.replace(/\s+/g, ' ').slice(0, 90), body: `### Project\n\n${a}\n\n### Kind\n\n${['Design', 'Documentation'].includes(process.argv[5]) ? process.argv[5] : 'Game dev'}\n\n### Job\n\n${job}` }).number);
 } else if (what === 'reply') { gh(`${R}/issues/${a}/comments`, { body: fs.readFileSync(b, 'utf8').trim().slice(0, 8000) }); console.log('sent') }
 else if (what === 'wait') {
   for (const end = Date.now() + 540000; ;) {

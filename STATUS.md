@@ -1,7 +1,7 @@
 # Status
 
 Read this first. It says what is done and what is next, so nothing needs checking again.
-Last updated: 2026-12-19, Windows app 1.3.0.
+Last updated: 2026-12-24, Windows app 1.4.0.
 
 ## Where things are
 
@@ -37,6 +37,8 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Free AI in the `.exe` (1.3.0): "Ask free AI" uses OpenRouter. It only uses models that cost nothing, switches when one is busy, and offers Claude when none answers. Free models may keep what they are sent, so no private shop data there
 - Free agent: always runs here in `workspace-`, with this repository's keys, and works on any project in `agent/projects.mjs` (all but LC Store, whose code is private). A job is an issue here titled "Agent: ..." with a Project field. The change comes back as a patch in the issue and goes into the project only when the owner approves it in My workplace (`agent/courier.mjs merge`). It cannot run commands, delete files or touch `.github`
 - The Claude version starts the free agent, shows its change and approves it, without leaving the app. "My workplace agent" carries the job with `agent/courier.mjs`, which uses a little of the owner's Claude limit
+- Free agent without Claude (1.4.0): the website and the Windows app start jobs, show results and approve changes themselves, with the owner's GitHub key stored on that device (Chats → Free agent → Set it up). Kinds: Game dev, Design (concept pictures from the free FLUX model, a screen mockup page, a design document in design/<name>/) and Documentation (Markdown in docs/, also saved as notes in the app). Guides from Mr. Mak Workspace are in `agent/skills/` (MIT)
+- With the secret `AGENT_GITHUB_TOKEN` in workspace-, each change waits on the branch `agent/workplace-<issue>` of its project; approving merges it. `HF_TOKEN` is optional, for a larger free picture quota
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
 - Website is online. It opens empty and cannot sign in to these services
 
@@ -53,6 +55,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 2. Owner, for creating on the phone: add the `Tripo Helper` connector in Claude (its address is private, so it is not written here)
 3. One-tap agent: works, used by the owner for THE LAST BREATH on 2026-12-19
 4. Free agent: the key saved here (`NVIDIA_API_KEY`) serves every project since 2026-12-20. Tested with a real AI on Primal Bond (question only, issue #2). Older job AI-BATTLE-ROYAL #2 still waits for approval in its own repository
+5. Owner: make a fine-grained GitHub key (Contents and Issues, Read and write, on workspace-, Primal-Bond, zombie-survival, AI-BATTLE-ROYAL), paste it in the website or Windows app, and save it in workspace- as `AGENT_GITHUB_TOKEN`. First real design job not tried yet
 
 ## Good to know
 
@@ -66,6 +69,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 | Date | Change |
 |---|---|
 | 2026-12-20 | Agent task: when a run starts without a message id, it takes the oldest waiting job instead of stopping |
+| 2026-12-24 | 1.4.0: free agent for game dev, design and documentation without Claude, from the website and the Windows app |
 | 2026-12-20 | Free agent runs only here, with one key for every project |
 | 2026-12-19 | Free agent started, answered and approved inside the app |
 | 2026-12-19 | Free agent on GitHub |

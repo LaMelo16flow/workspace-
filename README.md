@@ -64,9 +64,11 @@ No personal data is stored in this repository.
 
 ## Free agent on GitHub
 
-Open a new issue here with **Job for the free agent** and choose the project, or use **Free agent** in My workplace. It runs here with this repository's keys, works on that project and answers in the issue. The change goes into the project only when you approve it in My workplace. Only the owner can start it. Issues here are public.
+Free AIs do three kinds of work in your projects: **game dev** (code), **design** (concept pictures, a screen mockup and a design document) and **documentation**. They follow guides from Mr. Mak Workspace (`agent/skills/`). Each change waits for your approval.
 
-Keys, saved once under Settings → Secrets and variables → Actions: `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID`. It switches between all that are there.
+Start a job from the website or the Windows app (Chats → Free agent, after entering your GitHub key once), from My workplace in Claude, or with a new issue here (**Job for the free agent**). It runs here with this repository's keys. Only the owner can start it. Issues here are public.
+
+Keys, saved once under Settings → Secrets and variables → Actions: `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID`. It switches between all that are there. Also save `AGENT_GITHUB_TOKEN` (your GitHub key) so changes and pictures can wait on a branch for approval, and optionally `HF_TOKEN` for more free pictures.
 
 ## Connectors
 

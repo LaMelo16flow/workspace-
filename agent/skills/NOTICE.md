@@ -1,0 +1,1 @@
+These guides come from Mr. Mak Workspace (https://github.com/witnesstodark/mr-mak-workspace), through the owner's copy LaMelo16flow/MeloDeV, under the MIT License, Copyright (c) 2026 Mr. Mak Workspace contributors. The free agent reads them as working guides. Steps that need tools it does not have (Blender, a game engine, paid generators) are left out by the agent.

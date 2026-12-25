@@ -37,9 +37,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node tool/agent/run.mjs
       - name: Answer with the change
-        env: { GH_TOKEN: '${{ github.token }}', PROJECT_NAME: '${{ steps.t.outputs.name }}' }
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}', PROJECT_NAME: '${{ steps.t.outputs.name }}', PROJECT_REPO: '${{ steps.t.outputs.repo }}', PROJECT_BRANCH: '${{ steps.t.outputs.branch }}', AGENT_GITHUB_TOKEN: '${{ secrets.AGENT_GITHUB_TOKEN }}' }
         run: node tool/agent/save.mjs
       - name: Say that something went wrong
         if: failure()
