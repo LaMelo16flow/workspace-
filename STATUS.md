@@ -1,7 +1,7 @@
 # Status
 
 Read this first. It says what is done and what is next, so nothing needs checking again.
-Last updated: 2026-12-24, Windows app 1.8.1.
+Last updated: 2026-12-24, Windows app 1.9.0.
 
 ## Where things are
 
@@ -50,6 +50,9 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 - Guests (1.8.0): without any sign-in the prompt box offers pictures, a sound or a task. Connect shows one step at a time
 - First page (1.8.0): what waits for the owner, then projects with a cover (`COVER` in index.html) and the next step read from each game's STATUS.md
 - Notifications (1.8.0, website): the agent's workflow sends Web Push itself (`agent/push.mjs`) with the secret `AGENT_PUSH`, one device at a time. On iPhone the app must be on the Home Screen. Encryption and signature were checked; not yet received on a real phone
+- Moving 3D (1.9.0): `rig()` in `src/paint3d.js` finds legs, arms, head and tail in a shape and makes a skeleton with the clips idle, walk, run, slash, hurt, on the device. Checked on a two-legged hound, a four-legged stag and a robed person (it glides). Shapes with wings or without legs only sway or hop
+- In the game without code (1.9.0): a game with `models/workplace/places.json` (Primal Bond 0.37) is offered as a form: thing, peaceful or enemy, where, size. The app makes one commit on `workplace/asset-<name>` (model, picture, line in `list.json`), and approving merges it. "Take it out of the game" removes it. Other games still use the free agent
+- Try it and Play (1.9.0): opens any version of Primal Bond from GitHub through rawcdn.githack.com (jsDelivr refuses it: over 50 MB) in a sandboxed frame that cannot see the app's keys. Nothing is saved there
 - Projects (1.5.0): the five projects are added by themselves, each with its work, tasks, notes, assets, chat and a Documents tab that shows `design/` and `docs/` from GitHub, with mockups that can be tried
 - Mr. Mak Workspace 0.6.6 was compared on 2026-12-24, and the owner's reference video is in `knowledge/dream-game-video.md`.
 - The agent is also saved here as `.claude/agents/workplace-agent.md`, for Claude Code on any PC
@@ -83,6 +86,7 @@ Each has its own `CLAUDE.md` (how to work there) and `STATUS.md` (what is done a
 | Date | Change |
 |---|---|
 | 2026-12-20 | Agent task: when a run starts without a message id, it takes the oldest waiting job instead of stopping |
+| 2026-12-25 | 1.9.0: creatures that move, into Primal Bond in seconds, try and play on the phone |
 | 2026-12-25 | 1.8.1: waits for the slower picture service instead of stopping |
 | 2026-12-25 | 1.8.0: painted 3D, pictures that switch service, start without sign-in, new first page, notifications |
 | 2026-12-24 | 1.7.0: picture, 3D model, in the game, with a choice at each step; make again with changed words |
