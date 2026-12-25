@@ -8,9 +8,9 @@ function read(buf) { // a GLB with one simple mesh; anything else is left as it 
   return { pos: at(ps[0].attributes.POSITION, Float32Array, 3), idx: at(ps[0].indices, T[j.accessors[ps[0].indices].componentType], 1) };
 }
 function maskOf(px, w, h) { // the object without its plain background and soft shadow
-  const s = [[], [], []]; for (let i = 0; i < w; i += 3) for (const y of [2, 6]) for (let c = 0; c < 3; c++) s[c].push(px[(y * w + i) * 4 + c]); for (let i = 0; i < h; i += 3) for (const x of [2, w - 3]) for (let c = 0; c < 3; c++) s[c].push(px[(i * w + x) * 4 + c]);
-  const bg = s.map(a => a.sort((x, y) => x - y)[a.length >> 1]), m = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], t = (r + g + b) / (bg[0] + bg[1] + bg[2] + 1), off = Math.max(Math.abs(r - bg[0] * t), Math.abs(g - bg[1] * t), Math.abs(b - bg[2] * t)); m[i] = off > 12 || t < .52 || t > 1.18 ? 1 : 0 }
+  // the background color is read at both edges of each row, so a soft light behind the object does no harm
+  const edge = (y, x0) => [0, 1, 2].map(c => { const a = []; for (let k = -6; k <= 6; k += 3) for (let x = 0; x < 8; x += 2) a.push(px[(Math.min(h - 1, Math.max(0, y + k)) * w + x0 + x) * 4 + c]); return a.sort((p, q) => p - q)[a.length >> 1] }), m = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) { const L = edge(y, 2), Q = edge(y, w - 11); for (let x = 0; x < w; x++) { const i = y * w + x, k = x / w, B = [0, 1, 2].map(c => L[c] * (1 - k) + Q[c] * k), r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], t = (r + g + b) / (B[0] + B[1] + B[2] + 1), off = Math.max(Math.abs(r - B[0] * t), Math.abs(g - B[1] * t), Math.abs(b - B[2] * t)); m[i] = off > 12 || t < .5 || t > 1.4 ? 1 : 0 } }
   const seen = new Uint8Array(w * h), q = new Int32Array(w * h); let best = 0, keep = null; // only the largest piece
   for (let s0 = 0; s0 < w * h; s0++) if (m[s0] && !seen[s0]) { let a = 0, b = 0; q[b++] = s0; seen[s0] = 1; while (a < b) { const p = q[a++], x = p % w; for (const n of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (n >= 0 && n < w * h && m[n] && !seen[n]) { seen[n] = 1; q[b++] = n } } if (b > best) { best = b; keep = q.slice(0, b) } }
   const out = new Uint8Array(w * h); if (keep) for (const p of keep) out[p] = 1;
