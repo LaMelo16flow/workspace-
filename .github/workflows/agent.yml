@@ -6,7 +6,8 @@ on:
   issue_comment: { types: [created] }
 jobs:
   work:
-    if: github.actor == github.repository_owner && github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Agent:') && !github.event.issue.pull_request
+    # The owner, or the private GitHub app that My workplace makes for the owner (only an app the owner installed here can write here, and no person's name can end in [bot])
+    if: (github.actor == github.repository_owner || startsWith(github.actor, 'my-workplace-lamelo-') && endsWith(github.actor, '[bot]')) && (github.event.issue.user.login == github.repository_owner || startsWith(github.event.issue.user.login, 'my-workplace-lamelo-') && endsWith(github.event.issue.user.login, '[bot]')) && startsWith(github.event.issue.title, 'Agent:') && !github.event.issue.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency: { group: 'agent-${{ github.event.issue.number }}' }
@@ -27,7 +28,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}', OWNER: '${{ github.repository_owner }}' }
         run: |
           gh api --method POST "repos/$REPO/issues/$NUMBER/reactions" -f content=eyes >/dev/null || true
-          gh api "repos/$REPO/issues/$NUMBER/comments" --paginate | jq -s --arg o "$OWNER" '[add[]? | select(.user.login==$o or .user.login=="github-actions[bot]") | {bot:(.user.type=="Bot"),body}]' > comments.json
+          gh api "repos/$REPO/issues/$NUMBER/comments" --paginate | jq -s --arg o "$OWNER" '[add[]? | select(.user.login==$o or .user.login=="github-actions[bot]" or (.user.login|test("^my-workplace-lamelo-[a-z0-9-]+\\[bot\\]$"))) | {bot:(.user.login=="github-actions[bot]"),body}]' > comments.json
           jq -n --slurpfile e "$GITHUB_EVENT_PATH" --slurpfile c comments.json '{issue:($e[0].issue|{title,body}),comments:$c[0]}' > talk.json
           node tool/agent/prepare.mjs apply
       - name: Do the job with free AIs
@@ -40,7 +41,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node tool/agent/run.mjs
       - name: Answer with the change
-        env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}', PROJECT_NAME: '${{ steps.t.outputs.name }}', PROJECT_REPO: '${{ steps.t.outputs.repo }}', PROJECT_BRANCH: '${{ steps.t.outputs.branch }}', AGENT_GITHUB_TOKEN: '${{ secrets.AGENT_GITHUB_TOKEN }}' }
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: '${{ github.event.issue.title }}', PROJECT_NAME: '${{ steps.t.outputs.name }}', PROJECT_REPO: '${{ steps.t.outputs.repo }}', PROJECT_BRANCH: '${{ steps.t.outputs.branch }}', AGENT_GITHUB_TOKEN: '${{ secrets.AGENT_GITHUB_TOKEN }}', AGENT_APP: '${{ secrets.AGENT_APP }}' }
         run: node tool/agent/save.mjs
       - name: Say that something went wrong
         if: failure()

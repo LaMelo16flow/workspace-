@@ -1,8 +1,17 @@
 // Answers in the issue. A change goes in the comment as a patch; the owner approves it in My workplace, and only then is it put in the project.
-import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { createSign } from 'node:crypto';
 const r = JSON.parse(fs.readFileSync('result.json', 'utf8')), { NUMBER, REPO, PROJECT_NAME } = process.env, sh = (c, a, o) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 5e7, ...o });
 let where = '';
-const { PROJECT_REPO, PROJECT_BRANCH, AGENT_GITHUB_TOKEN } = process.env, own = `agent/workplace-${NUMBER}`;
+// A pass of one hour, for this one project only, from the owner's private GitHub app
+async function appPass() {
+  try {
+    const a = JSON.parse(process.env.AGENT_APP || 'null'); if (!a) return ''; const e = o => Buffer.from(JSON.stringify(o)).toString('base64url'), t = Math.floor(Date.now() / 1000), h = e({ alg: 'RS256', typ: 'JWT' }) + '.' + e({ iat: t - 60, exp: t + 500, iss: String(a.id) });
+    const ask = (p, o) => fetch((process.env.GH_API || 'https://api.github.com') + p, { ...o, headers: { authorization: `Bearer ${h}.${createSign('RSA-SHA256').update(h).sign(a.pem, 'base64url')}`, accept: 'application/vnd.github+json', 'user-agent': 'my-workplace' } }).then(r => r.json());
+    const i = (await ask('/app/installations')).find(x => x.account?.login === 'LaMelo16flow'), d = await ask(`/app/installations/${i.id}/access_tokens`, { method: 'POST', body: JSON.stringify({ repositories: [process.env.PROJECT_REPO], permissions: { contents: 'write' } }) });
+    if (d.token) console.log('::add-mask::' + d.token); return d.token || '';
+  } catch (e) { console.log('The GitHub app gave no pass:', e.message); return '' }
+}
+const { PROJECT_REPO, PROJECT_BRANCH } = process.env, AGENT_GITHUB_TOKEN = r.files?.length ? await appPass() || process.env.AGENT_GITHUB_TOKEN : '', own = `agent/workplace-${NUMBER}`;
 if (r.files?.length) {
   sh('git', ['-C', 'project', 'add', '-A']);
   let pushed = false; // with the owner's key the change waits on its own branch of the project, pictures included
@@ -14,7 +23,7 @@ if (r.files?.length) {
   const patch = sh('git', ['-C', 'project', 'diff', '--cached', '--binary', '--', '.', ':!*.png', ':!*.jpg', ':!*.jpeg', ':!*.webp']), pictures = r.files.filter(f => /\.(png|jpe?g|webp)$/i.test(f));
   if (patch.length > 30000 && !pushed) { r.state = 'big'; r.files = [] }
   else { const fence = '~'.repeat(Math.max(4, ...[...patch.matchAll(/~+/g)].map(m => m[0].length + 1)));
-    where = `\n\n**Nothing is in ${PROJECT_NAME} yet.** Approve it in My workplace.` + (pictures.length ? (pushed ? `\n\n${pictures.map(f => `![${f}](https://raw.githubusercontent.com/LaMelo16flow/${PROJECT_REPO}/${own}/${f.split('/').map(encodeURIComponent).join('/')})`).join('\n')}` : `\n\nThe pictures could not be kept: save your GitHub key as the secret \`AGENT_GITHUB_TOKEN\` here, then write "try again".`) : '')
+    where = `\n\n**Nothing is in ${PROJECT_NAME} yet.** Approve it in My workplace.` + (pictures.length ? (pushed ? `\n\n${pictures.map(f => `![${f}](https://raw.githubusercontent.com/LaMelo16flow/${PROJECT_REPO}/${own}/${f.split('/').map(encodeURIComponent).join('/')})`).join('\n')}` : `\n\nThe pictures could not be kept: connect GitHub in My workplace (Connect), then write "try again".`) : '')
       + (patch.length <= 30000 ? `\n\n<details><summary>The change</summary>\n\n${fence}diff\n${patch.slice(0, 12000)}\n${fence}\n</details>\n<!-- patch:${Buffer.from(patch).toString('base64')} -->` : '')
       + `\n\nOnly checked for broken code; the project was not run.` + (pushed ? `\n<!-- branch:${PROJECT_REPO}:${own}:${PROJECT_BRANCH} -->` : ''); }
 }
